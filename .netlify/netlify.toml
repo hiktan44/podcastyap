@@ -1,0 +1,38 @@
+headers = []
+redirects = []
+
+[functions]
+
+[functions."*"]
+
+[[plugins]]
+origin = "config"
+package = "@netlify/plugin-nextjs"
+
+[plugins.inputs]
+
+[build]
+publish = "/Users/hikmettanriverdi/Desktop/Developer Tools Directory/my-project/.next"
+publishOrigin = "config"
+commandOrigin = "config"
+command = "npm run build"
+
+[build.environment]
+NEXT_TELEMETRY_DISABLED = "1"
+NEXT_USE_NETLIFY_EDGE = "true"
+NEXT_IGNORE_TYPE_ERROR = "1"
+CI = "false"
+NEXT_IGNORE_ESLINT = "1"
+NEXT_IGNORE_TYPESCRIPT = "1"
+
+[build.processing]
+
+[build.processing.css]
+
+[build.processing.html]
+
+[build.processing.images]
+
+[build.processing.js]
+
+[build.services]
