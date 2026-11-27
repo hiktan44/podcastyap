@@ -8,7 +8,7 @@ import { FileUpload } from '@/components/FileUpload'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
 
 const AI_MODELS = [
-  { id: 'gemini', name: 'Google Gemini', description: 'Google\'ın yapay zeka modeli', active: true },
+  { id: 'gemini', name: 'Google Gemini 4 Hydrogen', description: 'Google\'ın en güncel Gemini 4 Hydrogen yapay zeka modeli', active: true },
   { id: 'openai', name: 'OpenAI GPT-4', description: 'GPT-4 yapay zeka modeli', active: true },
   { id: 'none', name: 'Direkt Formatlama', description: 'API olmadan doğrudan PDF içeriğini işle', active: true },
   { id: 'grok', name: 'Grok 3', description: 'X\'in (Twitter) yapay zeka modeli', active: true },

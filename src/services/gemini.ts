@@ -28,9 +28,20 @@ export async function generatePodcastDialog(
     
     // API ile iletişim kurarken herhangi bir sorun olursa varsayılan içeriği döndürür
     try {
-      // OpenAI kullanmayı dene
-      console.log('OpenAI API ile podcast diyaloğu oluşturuluyor...');
-      const podcastText = await fallbackToOpenAI(text, options);
+      let podcastText = '';
+      if (process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+        try {
+          console.log('Gemini 4 Hydrogen API ile podcast diyaloğu oluşturuluyor...');
+          podcastText = await generateCustomPodcastDialog(text, options);
+        } catch (geminiError) {
+          console.error('Gemini API hatası, OpenAI yedeği deneniyor:', geminiError);
+        }
+      }
+
+      if (!podcastText) {
+        console.log('OpenAI API yedeği ile podcast diyaloğu oluşturuluyor...');
+        podcastText = await fallbackToOpenAI(text, options);
+      }
       
       // Oluşturulan podcast metnini kontrol et
       if (containsErkekKadin(podcastText)) {
@@ -379,9 +390,18 @@ Format Kuralları:
 ${text}
     `;
 
-    // Doğru API endpoint formatı kullanılıyor
+    // Gemini 4 Hydrogen API endpoint
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_URL ||
+      'https://generativelanguage.googleapis.com/v1beta'
+    ).replace(/\/$/, '');
+    const model =
+      process.env.NEXT_PUBLIC_GEMINI_TEXT_MODEL ||
+      process.env.GEMINI_TEXT_MODEL ||
+      'gemini-4-hydrogen';
+
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_URL}/models/gemini-pro:generateContent?key=${apiKey}`,
+      `${baseUrl}/models/${model}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: {
@@ -398,10 +418,10 @@ ${text}
             }
           ],
           generationConfig: {
-            temperature: 0.7,
-            topP: 0.95,
-            topK: 40,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
+            thinkingConfig: {
+              thinkingLevel: 'LOW',
+            },
           }
         }),
       }
@@ -425,7 +445,12 @@ ${text}
       throw new Error('Gemini API boş yanıt döndü');
     }
 
-    const generatedText = data.candidates[0].content?.parts?.[0]?.text;
+    const parts = data.candidates[0].content?.parts ?? [];
+    const generatedText = parts
+      .filter((p: { thought?: boolean; text?: string }) => !p.thought && typeof p.text === 'string')
+      .map((p: { text: string }) => p.text)
+      .join('')
+      .trim();
     
     if (!generatedText) {
       throw new Error('Gemini API geçersiz yanıt döndü');
