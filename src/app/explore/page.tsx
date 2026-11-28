@@ -2,6 +2,16 @@
 
 import { Bookmark, Search, Filter, ChevronDown, Play, Clock, Heart, Share2 } from 'lucide-react'
 
+interface PodcastCardData {
+  id: number
+  title: string
+  category: string
+  image: string
+  duration: string
+  likes: number
+  date: string
+}
+
 export default function ExplorePage() {
   const featuredPodcasts = [
     {
@@ -74,7 +84,7 @@ export default function ExplorePage() {
     { name: "Finans", count: 59 }
   ];
 
-  const renderPodcastCard = (podcast) => (
+  const renderPodcastCard = (podcast: PodcastCardData) => (
     <div key={podcast.id} className="bg-secondary rounded-lg overflow-hidden group hover:shadow-md transition-all">
       <div className="aspect-video bg-gray-800 overflow-hidden relative">
         <img 
