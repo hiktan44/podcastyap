@@ -35,15 +35,15 @@ export async function synthesizeGemini({ turns, maleVoice, femaleVoice }: Gemini
   const singleSpeaker = new Set(turns.map((turn) => turn.speaker)).size === 1;
   const voiceOf = (speaker: GeminiSpeaker) => (speaker === 'male' ? maleVoice : femaleVoice);
 
-  const content = turns.map((turn) => (
-    singleSpeaker
-      ? { type: 'text', text: turn.text }
-      : {
-          type: 'text',
-          text: turn.text,
-          annotations: [{ type: 'speech_metadata', speaker: SPEAKER_NAMES[turn.speaker] }],
-        }
-  ));
+  // İki konuşmacıda her satır "Murat: …" / "Elif: …" diye adlandırılır: speech_config'teki
+  // `speaker` adı metindeki adla eşleşmelidir. Adlar yalnız ek bilgi (annotation) olarak
+  // verildiğinde model eşleştirmeyi yapmadı ve iki satırı da aynı (erkek) sesle okudu.
+  const content = singleSpeaker
+    ? turns.map((turn) => ({ type: 'text', text: turn.text }))
+    : [{
+        type: 'text',
+        text: turns.map((turn) => `${SPEAKER_NAMES[turn.speaker]}: ${turn.text}`).join('\n'),
+      }];
 
   const speechConfig = singleSpeaker
     ? [{ voice: voiceOf(turns[0].speaker) }]

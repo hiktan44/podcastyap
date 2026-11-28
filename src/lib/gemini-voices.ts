@@ -9,6 +9,8 @@ export interface GeminiVoice {
 }
 
 export const GEMINI_VOICES: readonly GeminiVoice[] = [
+  { id: 'Sadaltager', name: 'Sadaltager', gender: 'Erkek', description: 'Olgun ve bilgili' },
+  { id: 'Algenib', name: 'Algenib', gender: 'Erkek', description: 'Tok ve boğuk' },
   { id: 'Charon', name: 'Charon', gender: 'Erkek', description: 'Bilgilendirici' },
   { id: 'Puck', name: 'Puck', gender: 'Erkek', description: 'Neşeli' },
   { id: 'Fenrir', name: 'Fenrir', gender: 'Erkek', description: 'Heyecanlı' },
@@ -17,14 +19,12 @@ export const GEMINI_VOICES: readonly GeminiVoice[] = [
   { id: 'Iapetus', name: 'Iapetus', gender: 'Erkek', description: 'Net' },
   { id: 'Umbriel', name: 'Umbriel', gender: 'Erkek', description: 'Rahat' },
   { id: 'Algieba', name: 'Algieba', gender: 'Erkek', description: 'Akıcı' },
-  { id: 'Algenib', name: 'Algenib', gender: 'Erkek', description: 'Boğuk' },
   { id: 'Rasalgethi', name: 'Rasalgethi', gender: 'Erkek', description: 'Bilgilendirici' },
   { id: 'Alnilam', name: 'Alnilam', gender: 'Erkek', description: 'Kararlı' },
   { id: 'Schedar', name: 'Schedar', gender: 'Erkek', description: 'Dengeli' },
   { id: 'Achird', name: 'Achird', gender: 'Erkek', description: 'Samimi' },
   { id: 'Zubenelgenubi', name: 'Zubenelgenubi', gender: 'Erkek', description: 'Gündelik' },
   { id: 'Sadachbia', name: 'Sadachbia', gender: 'Erkek', description: 'Canlı' },
-  { id: 'Sadaltager', name: 'Sadaltager', gender: 'Erkek', description: 'Bilgili' },
   { id: 'Kore', name: 'Kore', gender: 'Kadın', description: 'Kararlı' },
   { id: 'Zephyr', name: 'Zephyr', gender: 'Kadın', description: 'Parlak' },
   { id: 'Leda', name: 'Leda', gender: 'Kadın', description: 'Genç' },
@@ -41,7 +41,8 @@ export const GEMINI_VOICES: readonly GeminiVoice[] = [
   { id: 'Sulafat', name: 'Sulafat', gender: 'Kadın', description: 'Sıcak' },
 ];
 
-export const DEFAULT_GEMINI_MALE_VOICE = 'Charon';
+// Murat için olgun, tok bir ses (canlı ölçümde en düşük perdeli erkek seslerden).
+export const DEFAULT_GEMINI_MALE_VOICE = 'Sadaltager';
 export const DEFAULT_GEMINI_FEMALE_VOICE = 'Kore';
 
 const VOICE_IDS = new Set(GEMINI_VOICES.map((voice) => voice.id));

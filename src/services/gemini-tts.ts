@@ -156,13 +156,15 @@ export async function generateGeminiPodcastAudio(
   return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
 }
 
+const PREVIEW_TEXT: Record<Speaker, string> = {
+  male: 'Merhaba, ben Murat. Bugünkü bölümümüze hoş geldiniz.',
+  female: 'Merhaba, ben Elif. Sizinle birlikte olmak çok güzel.',
+};
+
 /** Tek bir Gemini sesiyle kısa önizleme üretir; blob URL döner. */
-export async function generateGeminiVoicePreview(voiceId: string): Promise<string> {
+export async function generateGeminiVoicePreview(voiceId: string, speaker?: Speaker): Promise<string> {
   const voice = isGeminiVoice(voiceId) ? voiceId : DEFAULT_GEMINI_MALE_VOICE;
-  const wav = await requestGeminiSpeech(
-    [{ speaker: 'male', text: 'Merhaba, ben sizin için podcast sunucusu olabilirim.' }],
-    voice,
-    voice,
-  );
+  const role = speaker ?? (GEMINI_VOICES.find((v) => v.id === voice)?.gender === 'Kadın' ? 'female' : 'male');
+  const wav = await requestGeminiSpeech([{ speaker: role, text: PREVIEW_TEXT[role] }], voice, voice);
   return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
 }
