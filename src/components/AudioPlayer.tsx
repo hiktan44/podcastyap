@@ -157,7 +157,7 @@ export function AudioPlayer({ src, title }: AudioPlayerProps) {
             
             <button 
               onClick={togglePlay}
-              className="bg-primary rounded-full w-12 h-12 flex items-center justify-center text-black hover:bg-primary/90 transition-colors"
+              className="bg-primary rounded-full w-12 h-12 flex items-center justify-center text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               {isPlaying ? <Pause size={20} /> : <Play size={20} />}
             </button>

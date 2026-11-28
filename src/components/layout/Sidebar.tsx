@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
+import Logo from './Logo'
 import { 
   BarChart, 
   Mic, 
@@ -54,22 +55,20 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="w-[250px] min-h-screen border-r border-secondary bg-dark p-4 fixed left-0 top-0 overflow-y-auto">
+    <aside className="w-[250px] min-h-screen border-r border-border bg-background p-4 fixed left-0 top-0 overflow-y-auto">
       <div className="mb-8 mt-2">
         <Link 
           href="/" 
           className="block"
           onClick={() => handleLinkClick('/')}
         >
-          <h1 className="text-xl font-bold text-white">
-            <span className="text-primary">PODCAST</span>YAP
-          </h1>
+          <Logo />
         </Link>
       </div>
       
       <nav className="space-y-8">
         <div>
-          <h2 className="text-xs uppercase text-gray-500 mb-2 px-3">Platform</h2>
+          <h2 className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2 px-3">Platform</h2>
           <ul className="space-y-1">
             {categories.map((category) => {
               const Icon = category.icon
@@ -81,7 +80,7 @@ export default function Sidebar() {
                     onClick={() => handleLinkClick(category.path)}
                     className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                       category.highlight 
-                        ? 'bg-primary text-white font-medium hover:bg-primary/90' 
+                        ? 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90' 
                         : isActive
                           ? 'bg-gray-800 text-primary'
                           : 'text-gray-300 hover:bg-gray-800 hover:text-primary'
@@ -97,7 +96,7 @@ export default function Sidebar() {
         </div>
 
         <div>
-          <h2 className="text-xs uppercase text-gray-500 mb-2 px-3">AI Özellikleri</h2>
+          <h2 className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2 px-3">Yapay zekâ</h2>
           <ul className="space-y-1">
             {aiCategories.map((category) => {
               const Icon = category.icon

@@ -41,8 +41,8 @@ function CategoryPageContent({ category }: CategoryPageProps) {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-black mb-2">{category}</h1>
-        <p className="text-gray-600">
+        <h1 className="text-3xl font-bold text-foreground mb-2">{category}</h1>
+        <p className="text-gray-400">
           {category === 'Featured' 
             ? 'Discover our top-rated AI tools and solutions'
             : category === 'All Tools'
@@ -62,7 +62,7 @@ function CategoryPageContent({ category }: CategoryPageProps) {
 
       {filteredProducts.length === 0 && (
         <div className="text-center py-8">
-          <p className="text-gray-600">No tools found matching your search criteria.</p>
+          <p className="text-gray-400">No tools found matching your search criteria.</p>
         </div>
       )}
     </div>
@@ -73,23 +73,23 @@ function LoadingState() {
   return (
     <div>
       <div className="mb-8">
-        <div className="h-8 w-48 bg-gray-100 animate-pulse rounded mb-2"></div>
-        <div className="h-4 w-96 bg-gray-100 animate-pulse rounded"></div>
+        <div className="h-8 w-48 bg-gray-800 animate-pulse rounded mb-2"></div>
+        <div className="h-4 w-96 bg-gray-800 animate-pulse rounded"></div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="bg-white border border-[#E5E5E5] rounded-lg p-4 h-48 animate-pulse">
+          <div key={i} className="bg-secondary border border-border rounded-lg p-4 h-48 animate-pulse">
             <div className="flex items-start gap-4 mb-4">
-              <div className="w-[60px] h-[60px] bg-gray-100 rounded-lg"></div>
+              <div className="w-[60px] h-[60px] bg-gray-800 rounded-lg"></div>
               <div className="flex-1">
-                <div className="h-6 w-3/4 bg-gray-100 rounded mb-2"></div>
-                <div className="h-4 w-1/2 bg-gray-100 rounded"></div>
+                <div className="h-6 w-3/4 bg-gray-800 rounded mb-2"></div>
+                <div className="h-4 w-1/2 bg-gray-800 rounded"></div>
               </div>
             </div>
-            <div className="h-4 w-full bg-gray-100 rounded mb-4"></div>
+            <div className="h-4 w-full bg-gray-800 rounded mb-4"></div>
             <div className="flex gap-2">
-              <div className="h-6 w-20 bg-gray-100 rounded"></div>
-              <div className="h-6 w-20 bg-gray-100 rounded"></div>
+              <div className="h-6 w-20 bg-gray-800 rounded"></div>
+              <div className="h-6 w-20 bg-gray-800 rounded"></div>
             </div>
           </div>
         ))}

@@ -174,7 +174,7 @@ export default function PricingPage() {
                 href={plan.buttonLink}
                 className={`w-full py-2 text-center rounded-lg block ${
                   plan.highlight 
-                    ? 'bg-primary text-white hover:bg-primary/90' 
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/90' 
                     : 'border border-gray-700 hover:border-primary hover:text-primary'
                 } transition-colors`}
               >
@@ -213,7 +213,7 @@ export default function PricingPage() {
             özelleştirilmiş çözümler sunuyoruz. İhtiyaçlarınızı bize iletin, 
             size özel bir teklif hazırlayalım.
           </p>
-          <button className="bg-primary text-white py-3 px-8 rounded-lg hover:bg-primary/90 transition-colors inline-flex items-center gap-2">
+          <button className="bg-primary text-primary-foreground py-3 px-8 rounded-lg hover:bg-primary/90 transition-colors inline-flex items-center gap-2">
             <CreditCard size={18} />
             <span>Özel Teklif Alın</span>
           </button>
@@ -254,7 +254,7 @@ export default function PricingPage() {
       </div>
       
       <div className="text-center">
-        <Link href="/create-podcast" className="bg-primary text-white py-3 px-8 rounded-lg hover:bg-primary/90 transition-colors inline-flex items-center gap-2">
+        <Link href="/create-podcast" className="bg-primary text-primary-foreground py-3 px-8 rounded-lg hover:bg-primary/90 transition-colors inline-flex items-center gap-2">
           <Star size={18} />
           <span>Hemen Podcast Oluşturmaya Başlayın</span>
         </Link>

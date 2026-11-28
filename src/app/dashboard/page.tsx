@@ -52,9 +52,12 @@ export default function DashboardPage() {
           <h3 className="text-lg font-medium mb-6">Haftalık Dinleyici İstatistikleri</h3>
           <div className="h-64 flex items-end gap-2">
             {[35, 45, 30, 60, 80, 65, 45].map((height, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center">
-                <div className="w-full bg-gray-700 rounded-t-sm" style={{ height: `${height}%` }}>
-                  <div className="w-full bg-primary rounded-t-sm" style={{ height: `${height * 0.7}%` }}></div>
+              <div key={i} className="flex-1 h-full flex flex-col items-center">
+                {/* Çubuk alanı yüksekliği doldurur; yüzde yükseklikler buna göre hesaplanır. */}
+                <div className="w-full flex-1 flex items-end">
+                  <div className="w-full bg-gray-800 rounded-t-sm flex items-end" style={{ height: `${height}%` }}>
+                    <div className="w-full bg-primary rounded-t-sm" style={{ height: '70%' }}></div>
+                  </div>
                 </div>
                 <div className="text-xs text-gray-400 mt-2">{['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i]}</div>
               </div>

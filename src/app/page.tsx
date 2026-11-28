@@ -29,7 +29,7 @@ export default function Home() {
                   </button>
                 </div>
               </div>
-              <div className="relative h-64 md:h-96 bg-gradient-to-r from-purple-600/20 to-primary/20 flex items-center justify-center rounded-lg">
+              <div className="relative h-64 md:h-96 bg-gradient-to-br from-primary/15 via-secondary to-secondary border border-border flex items-center justify-center rounded-lg">
                 {/* Gerçek resim yüklenemeyebilir, bunun yerine dekoratif bir ikon ve metin gösterelim */}
                 <div className="text-center">
                   <div className="text-primary text-5xl mb-4">🎙️</div>
@@ -73,7 +73,7 @@ export default function Home() {
                 <p className="text-gray-300 text-sm">Listen to samples generated with our AI technology</p>
               </div>
               <div className="bg-black/30 p-4 rounded-md flex items-center gap-4">
-                <button className="bg-primary rounded-full w-12 h-12 flex items-center justify-center">
+                <button className="bg-primary text-primary-foreground rounded-full w-12 h-12 flex items-center justify-center">
                   <span className="sr-only">Play</span>
                   ▶
                 </button>

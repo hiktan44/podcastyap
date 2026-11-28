@@ -25,7 +25,7 @@ export default function ProductCard({
   link
 }: ProductCardProps) {
   return (
-    <div className="bg-white border border-[#E5E5E5] rounded-lg p-4 hover:shadow-lg transition-shadow">
+    <div className="bg-secondary border border-border rounded-lg p-4 hover:shadow-lg transition-shadow">
       <div className="flex items-start gap-4">
         <Image
           src={image}
@@ -35,7 +35,7 @@ export default function ProductCard({
           className="rounded-lg"
         />
         <div className="flex-1">
-          <h3 className="text-lg font-semibold text-black">{name}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{name}</h3>
           <div className="flex items-center gap-2 mt-1">
             <div className="flex items-center">
               {[...Array(5)].map((_, i) => (
@@ -47,22 +47,22 @@ export default function ProductCard({
                 />
               ))}
             </div>
-            <span className="text-sm text-gray-600">({reviews})</span>
+            <span className="text-sm text-gray-400">({reviews})</span>
           </div>
         </div>
-        <button className="flex items-center gap-1 text-gray-600 hover:text-black">
+        <button className="flex items-center gap-1 text-gray-400 hover:text-foreground">
           <Bookmark className="w-4 h-4" />
           <span className="text-sm">{bookmarks}</span>
         </button>
       </div>
       
-      <p className="mt-3 text-sm text-gray-600">{description}</p>
+      <p className="mt-3 text-sm text-gray-400">{description}</p>
       
       <div className="flex flex-wrap gap-2 mt-3">
         {tags.map((tag) => (
           <span
             key={tag}
-            className="px-2 py-1 text-xs text-[#0066FF] bg-blue-50 rounded-full"
+            className="px-2 py-1 text-xs text-primary bg-primary/15 rounded-full"
           >
             {tag}
           </span>
@@ -80,7 +80,7 @@ export default function ProductCard({
             Visit
           </button>
         </a>
-        <button className="flex-1 px-4 py-2 text-sm font-medium text-black bg-white border border-[#E5E5E5] rounded-lg hover:bg-gray-50">
+        <button className="flex-1 px-4 py-2 text-sm font-medium text-foreground bg-secondary border border-border rounded-lg hover:bg-gray-800">
           Get Deal
         </button>
       </div>
