@@ -1,0 +1,16 @@
+# bağımlılıklar ve derleme çıktıları
+/node_modules
+/.next
+/out
+/build
+.netlify
+*.tsbuildinfo
+
+# ortam değişkenleri — API anahtarları asla depoya girmez
+.env
+.env.*
+!.env.example
+
+# sistem
+.DS_Store
+npm-debug.log*

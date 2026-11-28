@@ -143,7 +143,7 @@ export async function generatePodcastFromFiles(
         return formatRawTextToPodcast(combinedText, targetDuration);
       }
     } 
-    else if (aiModel === 'gemini' && process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+    else if (aiModel === 'gemini' && geminiService.isGeminiEnabled()) {
       try {
         // Host bilgisini al - varsayılan değerler kullan
         const hostProperties = {
@@ -191,7 +191,7 @@ export async function generatePodcastFromFiles(
         console.error('Varsayılan OpenAI API hatası:', error);
       }
     }
-    else if (process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+    else if (geminiService.isGeminiEnabled()) {
       try {
         const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
         return await geminiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
@@ -447,7 +447,7 @@ export async function generatePodcastFromUrl(
         throw error;
       }
     } 
-    else if (aiModel === 'gemini' && process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+    else if (aiModel === 'gemini' && geminiService.isGeminiEnabled()) {
       try {
         return await geminiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
       } catch (error: any) {
@@ -488,7 +488,7 @@ export async function generatePodcastFromUrl(
     if (process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
       return await openaiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
-    else if (process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+    else if (geminiService.isGeminiEnabled()) {
       return await geminiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
     else if (process.env.NEXT_PUBLIC_GROK_API_KEY) {
