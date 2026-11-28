@@ -1,3 +1,4 @@
+import { getSessionUser, isAuthConfigured } from '@/server/session';
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, isSameOrigin, json, rateLimitedResponse, readJsonBody, takeAll } from '@/server/guard';
 import { ttsCharLimiter, ttsRequestLimiter } from '@/server/rate-limits';
@@ -143,6 +144,10 @@ async function synthesize(input: SpeechInput): Promise<{ audio: Uint8Array | Arr
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) {
     return json({ error: 'İzin verilmeyen kaynak.' }, 403);
+  }
+  // Ücretli üretim yalnız giriş yapmış kullanıcıya açık (giriş sistemi kuruluysa).
+  if (isAuthConfigured() && !getSessionUser(req)) {
+    return json({ error: 'Bu işlem için giriş yapmalısınız.', loginRequired: true }, 401);
   }
 
   const read = await readJsonBody(req, MAX_BODY_BYTES);

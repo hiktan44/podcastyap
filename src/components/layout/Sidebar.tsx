@@ -134,6 +134,11 @@ export default function Sidebar() {
             <Settings className="w-5 h-5" />
             <span>Ayarlar</span>
           </Link>
+          <p className="mt-4 px-3 text-xs text-gray-400">
+            <Link href="/gizlilik" className="hover:text-primary">Gizlilik</Link>
+            {' · '}
+            <Link href="/kullanim-sartlari" className="hover:text-primary">Kullanım Şartları</Link>
+          </p>
         </div>
       </nav>
     </aside>
