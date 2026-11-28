@@ -23,13 +23,26 @@ export class GeminiNotConfiguredError extends Error {}
 export class GeminiRequestError extends Error {
   readonly retryable: boolean;
   readonly retryAfterMs: number | undefined;
+  /** Gemini'nin HTTP durum kodu (bağlantı hatası ve zaman aşımında yok). */
+  readonly status: number | undefined;
 
-  constructor(message: string, retryable: boolean, retryAfterMs?: number) {
+  constructor(message: string, retryable: boolean, retryAfterMs?: number, status?: number) {
     super(message);
     this.name = 'GeminiRequestError';
     this.retryable = retryable;
     this.retryAfterMs = retryAfterMs;
+    this.status = status;
   }
+}
+
+/** Gemini kotası ya da hız sınırı (429), tekrar denemelerden sonra da dolu. */
+export function isGeminiQuotaError(error: unknown): error is GeminiRequestError {
+  return error instanceof GeminiRequestError && error.status === 429;
+}
+
+/** İstemciye önerilecek bekleme (saniye): Gemini'nin istediği süre, bilinmiyorsa 1 saat. */
+export function quotaRetryAfterSeconds(error: GeminiRequestError): number {
+  return error.retryAfterMs !== undefined ? Math.max(1, Math.ceil(error.retryAfterMs / 1000)) : 3600;
 }
 
 export function isGeminiConfigured(): boolean {
@@ -111,6 +124,7 @@ async function requestOnce(url: string, apiKey: string, body: string, timeoutMs:
         `Gemini API hatası: ${response.status} ${errorBody.slice(0, 500)}`,
         RETRYABLE_STATUSES.has(response.status),
         retryAfterMs(response, errorBody),
+        response.status,
       );
     }
 

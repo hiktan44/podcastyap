@@ -11,7 +11,12 @@ import {
   synthesizeOpenAi,
   TtsNotConfiguredError,
 } from '@/server/tts';
-import { GeminiNotConfiguredError, isGeminiConfigured } from '@/server/gemini-http';
+import {
+  GeminiNotConfiguredError,
+  isGeminiConfigured,
+  isGeminiQuotaError,
+  quotaRetryAfterSeconds,
+} from '@/server/gemini-http';
 import { GeminiTurn, synthesizeGemini } from '@/server/gemini-tts';
 import { GEMINI_TTS_MAX_CHARS, GEMINI_TTS_MAX_TURNS, isGeminiVoice } from '@/lib/gemini-voices';
 
@@ -173,6 +178,15 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof TtsNotConfiguredError || error instanceof GeminiNotConfiguredError) {
       return json({ error: 'Seslendirme şu an kullanılamıyor.' }, 503);
+    }
+    if (isGeminiQuotaError(error)) {
+      // Sağlayıcı kotası (ör. ücretsiz katmanın günlük sınırı): kullanıcıya ne olduğunu söyle.
+      console.warn(`[api/tts/speech] gemini kotası dolu: ${error.message.slice(0, 200)}`);
+      return json(
+        { error: 'Seslendirme kotası şu an dolu. Lütfen daha sonra tekrar deneyin.' },
+        429,
+        { 'Retry-After': String(quotaRetryAfterSeconds(error)) },
+      );
     }
     console.error(`[api/tts/speech] ${input.provider} hatası:`, error);
     return json({ error: 'Ses şu an oluşturulamadı.' }, 502);

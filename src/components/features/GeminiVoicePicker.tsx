@@ -74,7 +74,8 @@ export default function GeminiVoicePicker() {
       await audio.play()
     } catch (previewError) {
       console.error('Ses önizleme hatası:', previewError)
-      setError('Ses örneği şu an çalınamadı.')
+      // Sunucunun mesajı (ör. kota dolu) varsa onu göster.
+      setError(previewError instanceof Error && previewError.message ? previewError.message : 'Ses örneği şu an çalınamadı.')
       stopPreview()
     } finally {
       setLoading(null)
