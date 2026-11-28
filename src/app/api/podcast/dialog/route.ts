@@ -1,3 +1,4 @@
+import { getSessionUser, isAuthConfigured } from '@/server/session';
 import { NextRequest } from 'next/server';
 import { generatePodcastDialog as generateGeminiDialog, GeminiNotConfiguredError, isGeminiConfigured } from '@/server/gemini';
 import {
@@ -77,6 +78,10 @@ function parseInput(body: unknown): ParsedInput {
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) {
     return json({ error: 'İzin verilmeyen kaynak.' }, 403);
+  }
+  // Ücretli üretim yalnız giriş yapmış kullanıcıya açık (giriş sistemi kuruluysa).
+  if (isAuthConfigured() && !getSessionUser(req)) {
+    return json({ error: 'Bu işlem için giriş yapmalısınız.', loginRequired: true }, 401);
   }
 
   // UTF-8'de bir karakter en fazla 4 bayt; gövde bu sınırı aşarsa okumayı keser.

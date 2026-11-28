@@ -25,6 +25,12 @@ export const ttsCharLimiter = new RateLimiter(
   envNumber(process.env.TTS_CHAR_LIMIT_GLOBAL, 300_000),
 );
 
+/** Giriş, kayıt, doğrulama ve şifre sıfırlama: kaba kuvvet ve e-posta bombardımanına karşı. */
+export const authLimiter = new RateLimiter(
+  envNumber(process.env.AUTH_RATE_LIMIT_PER_IP, 30),
+  envNumber(process.env.AUTH_RATE_LIMIT_GLOBAL, 3000),
+);
+
 /** Ses listesi ve bağlantı kontrolü gibi ucuz sorgular. */
 export const lookupLimiter = new RateLimiter(
   envNumber(process.env.LOOKUP_RATE_LIMIT_PER_IP, 60),
