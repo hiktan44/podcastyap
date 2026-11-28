@@ -34,7 +34,7 @@ export default function TestPage() {
         setError('Hiçbir API bağlantısı başarılı değil')
       }
     } catch (err) {
-      setError('API bağlantısı kontrol edilirken hata oluştu: ' + err.message)
+      setError('API bağlantısı kontrol edilirken hata oluştu: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setIsLoading(false)
     }
@@ -79,7 +79,7 @@ export default function TestPage() {
       
       setSuccess(`${ttsService === 'elevenlabs' ? 'ElevenLabs' : 'OpenAI'} TTS başarıyla çalıştı!`)
     } catch (err) {
-      setError('TTS testi sırasında hata: ' + err.message)
+      setError('TTS testi sırasında hata: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setIsLoading(false)
     }
