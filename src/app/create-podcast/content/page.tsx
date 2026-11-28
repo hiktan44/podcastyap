@@ -6,9 +6,10 @@ import { FileText, ArrowRight, ArrowLeft, Upload, Globe, FileEdit, Loader } from
 import { usePodcastContext } from '@/context/PodcastContext'
 import { FileUpload } from '@/components/FileUpload'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
+import { isGeminiEnabled } from '@/services/gemini'
 
 const AI_MODELS = [
-  { id: 'gemini', name: 'Google Gemini', description: 'Google\'ın yapay zeka modeli', active: true },
+  { id: 'gemini', name: 'Google Gemini 4 Hydrogen', description: 'Google\'ın en güncel Gemini 4 Hydrogen yapay zeka modeli', active: true },
   { id: 'openai', name: 'OpenAI GPT-4', description: 'GPT-4 yapay zeka modeli', active: true },
   { id: 'none', name: 'Direkt Formatlama', description: 'API olmadan doğrudan PDF içeriğini işle', active: true },
   { id: 'grok', name: 'Grok 3', description: 'X\'in (Twitter) yapay zeka modeli', active: true },
@@ -145,7 +146,7 @@ export default function ContentPage() {
               podcastScript = formatTextToPodcast(text, state.duration);
             }
           } 
-          else if (selectedModel === 'gemini' && process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+          else if (selectedModel === 'gemini' && isGeminiEnabled()) {
             console.log('Gemini modeli ile işleniyor...');
             const Gemini = await import('@/services/gemini');
             podcastScript = await Gemini.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
@@ -161,7 +162,7 @@ export default function ContentPage() {
           // else if (selectedModel === 'deepseek') { ... }
           
           // Varsayılan olarak mevcut API anahtarına göre seç
-          else if (process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY) {
+          else if (isGeminiEnabled()) {
             console.log('Varsayılan Gemini modeli ile işleniyor...');
             const Gemini = await import('@/services/gemini');
             podcastScript = await Gemini.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
