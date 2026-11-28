@@ -8,14 +8,23 @@ import { FileUpload } from '@/components/FileUpload'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
 import { isGeminiEnabled } from '@/services/gemini'
 import { isOpenAIEnabled } from '@/services/openai'
+import { isGrokEnabled } from '@/services/grok'
+import { isDeepSeekEnabled } from '@/services/deepseek'
 
+// Yalnız sunucuda anahtarı tanımlı olan (NEXT_PUBLIC_*_ENABLED=true) modeller listelenir.
+// Bayraklar derleme anında pakete gömülür; değiştirince yeniden derleme gerekir.
+// "Direkt Formatlama" API kullanmadığı için her zaman görünür.
 const AI_MODELS = [
-  { id: 'gemini', name: 'Google Gemini 4 Hydrogen', description: 'Google\'ın en güncel Gemini 4 Hydrogen yapay zeka modeli', active: true },
-  { id: 'openai', name: 'OpenAI GPT-4', description: 'GPT-4 yapay zeka modeli', active: true },
+  { id: 'gemini', name: 'Google Gemini 4 Hydrogen', description: 'Google\'ın en güncel Gemini 4 Hydrogen yapay zeka modeli', active: isGeminiEnabled() },
+  { id: 'openai', name: 'OpenAI GPT-4', description: 'GPT-4 yapay zeka modeli', active: isOpenAIEnabled() },
   { id: 'none', name: 'Direkt Formatlama', description: 'API olmadan doğrudan PDF içeriğini işle', active: true },
-  { id: 'grok', name: 'Grok 3', description: 'X\'in (Twitter) yapay zeka modeli', active: true },
-  { id: 'deepseek', name: 'DeepSeek', description: 'DeepSeek yapay zeka modeli', active: true },
-]
+  { id: 'grok', name: 'Grok 3', description: 'X\'in (Twitter) yapay zeka modeli', active: isGrokEnabled() },
+  { id: 'deepseek', name: 'DeepSeek', description: 'DeepSeek yapay zeka modeli', active: isDeepSeekEnabled() },
+].filter((model) => model.active)
+
+// Kayıtlı seçim artık listede değilse (ör. model kapatıldıysa) ilk açık modele düş.
+const initialModelId = (saved?: string) =>
+  saved && AI_MODELS.some((model) => model.id === saved) ? saved : AI_MODELS[0].id
 
 const OUTPUT_LANGUAGES = [
   { id: 'tr', name: 'Türkçe' },
@@ -43,7 +52,7 @@ export default function ContentPage() {
   const [fileList, setFileList] = useState<FileList | null>(state.contentSource.files || null)
   const [url, setUrl] = useState<string>(state.contentSource.url || '')
   const [text, setText] = useState<string>(state.contentSource.text || '')
-  const [selectedModel, setSelectedModel] = useState<string>(state.aiModel || AI_MODELS[0].id)
+  const [selectedModel, setSelectedModel] = useState<string>(initialModelId(state.aiModel))
   const [outputLanguage, setOutputLanguage] = useState<string>('tr')
   const [processing, setProcessing] = useState(false)
   const [progress, setProgress] = useState(0)
