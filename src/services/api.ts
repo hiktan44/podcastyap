@@ -5,15 +5,8 @@ import * as elevenlabsService from './elevenlabs';
 import * as deepseekService from './deepseek';
 import * as grokService from './grok';
 
-// API için temel URL'yi güvenli bir şekilde elde etmek için yardımcı fonksiyon
-const getApiBaseUrl = () => {
-  // Sadece tarayıcı ortamında window nesnesini kullan
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
-  }
-  // Sunucu tarafında çalışırken varsayılan değer kullan
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-};
+// Bu dosyada hiçbir sağlayıcı API anahtarı YOK. Model çağrıları servis dosyaları üzerinden
+// kendi sunucu uçlarımıza gider; burada yalnız gizli olmayan açık/kapalı bayrakları okunur.
 
 /**
  * Dosyayı text olarak okumak için yardımcı fonksiyon
@@ -118,7 +111,7 @@ export async function generatePodcastFromFiles(
     
     // Yüklenen içeriği doğrudan seçilen AI'ye gönder
     // Seçilen modele göre AI servisini kullan
-    if (aiModel === 'openai' && process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    if (aiModel === 'openai' && openaiService.isOpenAIEnabled()) {
       try {
         // Host bilgisini al - varsayılan değerler kullan
         const hostProperties = {
@@ -169,7 +162,7 @@ export async function generatePodcastFromFiles(
         
         try {
           // Gemini başarısız olursa OpenAI'yı deneme
-          if (process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+          if (openaiService.isOpenAIEnabled()) {
             console.log('Gemini başarısız, OpenAI deneniyor...');
             const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
             return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
@@ -182,8 +175,8 @@ export async function generatePodcastFromFiles(
       }
     }
     
-    // Varsayılan olarak mevcut API anahtarlarına göre seç
-    if (process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    // Varsayılan olarak açık olan modellere göre seç
+    if (openaiService.isOpenAIEnabled()) {
       try {
         const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
         return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
@@ -435,7 +428,7 @@ export async function generatePodcastFromUrl(
     }
     
     // Seçilen modele göre AI servisini kullan
-    if (aiModel === 'openai' && process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    if (aiModel === 'openai' && openaiService.isOpenAIEnabled()) {
       try {
         return await openaiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
       } catch (error: any) {
@@ -460,7 +453,7 @@ export async function generatePodcastFromUrl(
       }
     }
     // Diğer potansiyel modeller için
-    else if (aiModel === 'grok' && process.env.NEXT_PUBLIC_GROK_API_KEY) {
+    else if (aiModel === 'grok' && grokService.isGrokEnabled()) {
       try {
         return await grokService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
       } catch (error: any) {
@@ -471,7 +464,7 @@ export async function generatePodcastFromUrl(
         throw error;
       }
     }
-    else if (aiModel === 'deepseek' && process.env.NEXT_PUBLIC_DEEPSEEK_API_KEY) {
+    else if (aiModel === 'deepseek' && deepseekService.isDeepSeekEnabled()) {
       try {
         return await deepseekService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
       } catch (error: any) {
@@ -483,23 +476,23 @@ export async function generatePodcastFromUrl(
       }
     }
     
-    // Model belirtilmemişse veya belirtilen model için API anahtarı yoksa
-    // Mevcut anahtarlara göre varsayılan bir model seç
-    if (process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    // Model belirtilmemişse veya belirtilen model kapalıysa
+    // Açık modellere göre varsayılan bir model seç
+    if (openaiService.isOpenAIEnabled()) {
       return await openaiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
     else if (geminiService.isGeminiEnabled()) {
       return await geminiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
-    else if (process.env.NEXT_PUBLIC_GROK_API_KEY) {
+    else if (grokService.isGrokEnabled()) {
       return await grokService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
-    else if (process.env.NEXT_PUBLIC_DEEPSEEK_API_KEY) {
+    else if (deepseekService.isDeepSeekEnabled()) {
       return await deepseekService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
     }
     
-    // API anahtarı bulunamadıysa mock veri
-    console.log('API anahtarı bulunamadı, mock script döndürülüyor');
+    // Hiçbir model açık değilse mock veri
+    console.log('Açık model bulunamadı, mock script döndürülüyor');
     return getMockPodcastScript();
   } catch (error) {
     console.error('URL işlenirken hata oluştu:', error);
@@ -524,14 +517,9 @@ export interface VoiceSettings {
 // API fonksiyonları
 export async function getVoices(): Promise<Voice[]> {
   try {
-    // Mock veri kontrolü
-    const apiKey = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY;
-    
-    // API anahtarı olmadığında veya mock/geçersiz anahtar olduğunda mock veri döndür
-    if (!apiKey || 
-        apiKey === 'your-elevenlabs-api-key-here' ||
-        apiKey === 'mock_elevenlabs_key') {
-      console.log('ElevenLabs API anahtarı bulunamadı veya test anahtarı kullanılıyor, mock veriler yükleniyor...');
+    // Seslendirme kapalıysa mock veri döndür
+    if (!elevenlabsService.isElevenLabsEnabled()) {
+      console.log('ElevenLabs seslendirmesi kapalı, mock veriler yükleniyor...');
       return getMockVoices();
     }
     
@@ -562,7 +550,7 @@ export async function generatePodcast(
 ): Promise<string> {
   try {
     // Podcast ses dosyasını oluştur
-    if (process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY && maleVoiceId && femaleVoiceId) {
+    if (elevenlabsService.isElevenLabsEnabled() && maleVoiceId && femaleVoiceId) {
       return await elevenlabsService.generatePodcastAudio(
         text,
         maleVoiceId,
@@ -571,7 +559,7 @@ export async function generatePodcast(
       );
     }
     
-    // API anahtarı yoksa veya ses ID'leri belirtilmemişse mock veri
+    // Seslendirme kapalıysa veya ses ID'leri belirtilmemişse mock veri
     return '/demo-audio.mp3';
   } catch (error) {
     console.error('Podcast oluşturulurken hata oluştu:', error);
@@ -584,14 +572,9 @@ export async function generatePodcast(
  */
 export async function getVoicePreview(voiceId: string): Promise<string> {
   try {
-    // API anahtarı kontrolü
-    const apiKey = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY;
-    
-    // API anahtarı olmadığında veya mock/geçersiz anahtar olduğunda mock veri döndür
-    if (!apiKey || 
-        apiKey === 'your-elevenlabs-api-key-here' ||
-        apiKey === 'mock_elevenlabs_key') {
-      console.log('ElevenLabs API önizleme - API anahtarı bulunamadı veya test anahtarı kullanılıyor, mock audio döndürülüyor...');
+    // Seslendirme kapalıysa mock audio döndür
+    if (!elevenlabsService.isElevenLabsEnabled()) {
+      console.log('ElevenLabs önizleme - seslendirme kapalı, mock audio döndürülüyor...');
       return '/default-audio.mp3';
     }
     
@@ -626,103 +609,3 @@ function getMockVoices(): Voice[] {
     { id: 'female-voice-5', name: 'Melis', gender: 'Kadın', preview: null, description: 'Enerjik ve neşeli kadın sesi' },
   ];
 }
-
-/**
- * Podcast dialog (konuşma metni) oluşturur
- */
-export async function generatePodcastDialog(
-  topic: string,
-  duration: number,
-  notes: string = '',
-  languagePreference: 'turkish' | 'english' = 'turkish'
-): Promise<string> {
-  try {
-    console.log('Podcast senaryosu oluşturuluyor...');
-    console.log('Konu:', topic);
-    console.log('Süre:', duration, 'dakika');
-    
-    // API anahtarını ve URL'i kontrol et
-    const openaiApiKey = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-    const openaiApiUrl = process.env.NEXT_PUBLIC_OPENAI_API_URL;
-    
-    if (!openaiApiKey || openaiApiKey === 'your-openai-api-key-here') {
-      throw new Error('OpenAI API anahtarı bulunamadı veya geçersiz');
-    }
-    
-    if (!openaiApiUrl) {
-      throw new Error('OpenAI API URL tanımlanmamış');
-    }
-    
-    const promptText = generateScriptPrompt(topic, duration, notes, languagePreference);
-    
-    console.log('OpenAI API ile podcast senaryosu oluşturuluyor...');
-    
-    // OpenAI API isteği
-    const response = await fetch(`${openaiApiUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${openaiApiKey}`
-      },
-      body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
-        messages: [
-          {
-            role: 'system',
-            content: 'Sen profesyonel bir podcast yazarısın. Verilen konuda, belirtilen sürede okunabilecek bir podcast senaryosu yazacaksın. Metin "Erkek:" prefiksi ile başlayan satırlar halinde formatlanmalı. Bir radyo programı gibi doğal ve akıcı bir konuşma tonu kullan.'
-          },
-          {
-            role: 'user',
-            content: promptText
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 4000
-      })
-    });
-    
-    if (!response.ok) {
-      const error = await response.text();
-      console.error('OpenAI API hatası:', error);
-      throw new Error(`OpenAI API hatası: ${response.status} "${error}"`);
-    }
-    
-    const data = await response.json();
-    return data.choices[0].message.content.trim();
-  } catch (error) {
-    console.error('Podcast senaryosu oluşturma hatası:', error);
-    throw error;
-  }
-}
-
-/**
- * Podcast senaryosu prompt'unu oluştur
- */
-function generateScriptPrompt(
-  topic: string, 
-  duration: number, 
-  notes: string = '',
-  languagePreference: 'turkish' | 'english' = 'turkish'
-): string {
-  const language = languagePreference === 'english' ? 'İngilizce' : 'Türkçe';
-  const wordCount = Math.round(duration * 150); // Dakika başına yaklaşık 150 kelime
-  
-  let prompt = `
-Konu: ${topic}
-Süre: ${duration} dakika (yaklaşık ${wordCount} kelime)
-Dil: ${language}
-Format: Podcast senaryo metninin her satırı "Erkek:" ile başlamalı.
-
-${notes ? `Ek bilgiler: ${notes}\n` : ''}
-
-Lütfen verilen konuda, tek bir erkek konuşmacı için profesyonel bir podcast metni oluştur. 
-Metin yaklaşık ${duration} dakika okuma süresine sahip olmalı ve her cümlenin başında "Erkek:" etiketi bulunmalı.
-Podcast, hedef kitle için cazip, bilgilendirici ve ilgi çekici olmalı.
-
-Podcast metni şöyle başlamalı:
-
-Erkek: Merhaba değerli dinleyiciler...
-`;
-
-  return prompt;
-} 

@@ -123,7 +123,6 @@ export default function SettingsPage() {
                   type={showApiKeys.openai ? "text" : "password"}
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-primary"
                   placeholder="sk-xxx..."
-                  defaultValue="sk-Mywb7u6L8hyngMrXAE2rt..."
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
@@ -151,7 +150,6 @@ export default function SettingsPage() {
                   type={showApiKeys.gemini ? "text" : "password"}
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-primary"
                   placeholder="AIzaSy..."
-                  defaultValue="AIzaSyBnH1hXSN0n3rfRFl..."
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   <a href="https://ai.google.dev/tutorials/setup" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
@@ -179,7 +177,6 @@ export default function SettingsPage() {
                   type={showApiKeys.elevenlabs ? "text" : "password"}
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-primary"
                   placeholder="sk-xxx..."
-                  defaultValue="sk-ca99ab0818105e01fb8892e..."
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   <a href="https://elevenlabs.io/app/account" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
