@@ -7,6 +7,7 @@ import {
   generateChatPodcastDialog,
   isChatProviderConfigured,
 } from '@/server/chat-providers';
+import { isGeminiQuotaError, quotaRetryAfterSeconds } from '@/server/gemini-http';
 import { clientIp, envNumber, isSameOrigin, json, rateLimitedResponse, readJsonBody, takeAll } from '@/server/guard';
 import { dialogLimiter } from '@/server/rate-limits';
 
@@ -110,6 +111,14 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof GeminiNotConfiguredError || error instanceof ChatProviderNotConfiguredError) {
       return json({ error: 'Bu model şu an kullanılamıyor.' }, 503);
+    }
+    if (isGeminiQuotaError(error)) {
+      console.warn(`[api/podcast/dialog] gemini kotası dolu: ${error.message.slice(0, 200)}`);
+      return json(
+        { error: 'Yapay zekâ kotası şu an dolu. Lütfen daha sonra tekrar deneyin.' },
+        429,
+        { 'Retry-After': String(quotaRetryAfterSeconds(error)) },
+      );
     }
     console.error(`[api/podcast/dialog] ${input.provider} hatası:`, error);
     return json({ error: 'Podcast diyaloğu şu an oluşturulamadı.' }, 502);
