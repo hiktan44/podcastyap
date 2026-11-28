@@ -4,6 +4,7 @@
 // ortam değişkenlerinde durur (bkz. src/server/tts.ts).
 
 import { concatenateArrayBuffers, generateOpenAIAudio, requestSpeech, splitTextIntoChunks } from './tts-client';
+import { generateGeminiPodcastAudio, isGeminiTtsEnabled } from './gemini-tts';
 
 interface Voice {
   id: string;
@@ -96,6 +97,11 @@ export async function generatePodcastAudio(
     emphasis: 1.0
   }
 ): Promise<string> {
+  // Gemini seslendirmesi açıksa öncelik onda. Hata, sonuç sayfasında gösterilmek üzere yukarı iletilir.
+  if (isGeminiTtsEnabled()) {
+    return generateGeminiPodcastAudio(script, maleVoiceId, femaleVoiceId);
+  }
+
   try {
     if (!isElevenLabsEnabled()) {
       console.log('ElevenLabs seslendirmesi kapalı, OpenAI TTS API deneniyor...');
