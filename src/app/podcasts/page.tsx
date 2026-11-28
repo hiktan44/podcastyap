@@ -241,19 +241,19 @@ export default function PodcastsPage() {
       <div className="flex justify-between items-center">
         <div className="flex gap-4">
           <button 
-            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'all' ? 'bg-primary text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'all' ? 'bg-primary text-primary-foreground' : 'text-gray-400 hover:text-white'}`}
             onClick={() => setFilterStatus('all')}
           >
             Tümü
           </button>
           <button 
-            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'published' ? 'bg-primary text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'published' ? 'bg-primary text-primary-foreground' : 'text-gray-400 hover:text-white'}`}
             onClick={() => setFilterStatus('published')}
           >
             Yayınlandı
           </button>
           <button 
-            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'draft' ? 'bg-primary text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg transition-colors ${filterStatus === 'draft' ? 'bg-primary text-primary-foreground' : 'text-gray-400 hover:text-white'}`}
             onClick={() => setFilterStatus('draft')}
           >
             Taslak

@@ -20,8 +20,24 @@ export default {
   				DEFAULT: 'hsl(var(--secondary))',
   				foreground: 'hsl(var(--secondary-foreground))'
   			},
-  			dark: '#1A1A1A',
-  			light: '#FFFFFF',
+  			// Eski adlar yeni sisteme bağlı: bg-dark = zemin (giriş kutuları), text-light = mürekkep.
+  			dark: 'hsl(var(--background))',
+  			light: 'hsl(var(--foreground))',
+  			// Tailwind gri skalası zemine uyan, hafif mavi tonlu "sessiz" grilerle değiştirildi.
+  			// Koyu yüzeylerde 300-500 metin içindir (en düşük kontrast: gray-500 / gray-800 = 4,6:1).
+  			gray: {
+  				'50': '#F5F7FA',
+  				'100': '#EDF0F6',
+  				'200': '#D9DEE8',
+  				'300': '#C3CAD7',
+  				'400': '#A7B0C3',
+  				'500': '#8C95AA',
+  				'600': '#646D82',
+  				'700': '#4F586D',
+  				'800': '#262D3B',
+  				'900': '#1A202B',
+  				'950': '#11151D'
+  			},
   			accent: {
   				DEFAULT: 'hsl(var(--accent))',
   				foreground: 'hsl(var(--accent-foreground))'
@@ -52,6 +68,11 @@ export default {
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
   			}
+  		},
+  		fontFamily: {
+  			sans: ['var(--font-govde)', 'system-ui', 'sans-serif'],
+  			display: ['var(--font-baslik)', 'var(--font-govde)', 'system-ui', 'sans-serif'],
+  			mono: ['var(--font-mono)', 'ui-monospace', 'monospace']
   		},
   		maxWidth: {
   			container: '1200px'

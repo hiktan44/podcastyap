@@ -262,7 +262,7 @@ export default function PodcastVoicesPage() {
           className={`flex items-center gap-2 py-2 px-6 rounded-lg ${
             canProceed 
               ? 'primary-btn' 
-              : 'bg-gray-600 cursor-not-allowed opacity-60 text-gray-300'
+              : 'bg-gray-800 border border-gray-700 cursor-not-allowed text-gray-400'
           }`}
         >
           <span>İleri</span>

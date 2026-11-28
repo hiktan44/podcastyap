@@ -101,7 +101,7 @@ export default function TestPage() {
         </TabsList>
         
         <TabsContent value="api" className="space-y-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-secondary p-4 rounded-lg">
             <h2 className="text-lg font-medium mb-2">API Bağlantı Durumu</h2>
             
             <Button 
@@ -121,7 +121,7 @@ export default function TestPage() {
             
             {apiStatus && (
               <div className="space-y-4">
-                <div className={`p-4 rounded-lg ${apiStatus.elevenlabs.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className={`p-4 rounded-lg ${apiStatus.elevenlabs.success ? 'bg-green-500/10 border border-green-500/40' : 'bg-red-500/10 border border-red-500/40'}`}>
                   <div className="flex items-center">
                     {apiStatus.elevenlabs.success ? (
                       <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
@@ -136,7 +136,7 @@ export default function TestPage() {
                   )}
                 </div>
                 
-                <div className={`p-4 rounded-lg ${apiStatus.openai.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className={`p-4 rounded-lg ${apiStatus.openai.success ? 'bg-green-500/10 border border-green-500/40' : 'bg-red-500/10 border border-red-500/40'}`}>
                   <div className="flex items-center">
                     {apiStatus.openai.success ? (
                       <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
@@ -156,7 +156,7 @@ export default function TestPage() {
         </TabsContent>
         
         <TabsContent value="tts" className="space-y-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-secondary p-4 rounded-lg">
             <h2 className="text-lg font-medium mb-2">TTS Test</h2>
             
             <div className="space-y-4">
@@ -197,7 +197,7 @@ export default function TestPage() {
               </Button>
               
               {(error || success) && (
-                <div className={`p-4 rounded-lg ${error ? 'bg-red-50 border border-red-200' : 'bg-green-50 border border-green-200'}`}>
+                <div className={`p-4 rounded-lg ${error ? 'bg-red-500/10 border border-red-500/40' : 'bg-green-500/10 border border-green-500/40'}`}>
                   <div className="flex items-center">
                     {error ? (
                       <AlertCircle className="h-5 w-5 text-red-500 mr-2" />
