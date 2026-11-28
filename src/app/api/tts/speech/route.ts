@@ -11,10 +11,14 @@ import {
   synthesizeOpenAi,
   TtsNotConfiguredError,
 } from '@/server/tts';
+import { GeminiNotConfiguredError, isGeminiConfigured } from '@/server/gemini-http';
+import { GeminiTurn, synthesizeGemini } from '@/server/gemini-tts';
+import { GEMINI_TTS_MAX_CHARS, GEMINI_TTS_MAX_TURNS, isGeminiVoice } from '@/lib/gemini-voices';
 
-// Metin parçasını seslendirip MP3 (ikili ses) döner. Anahtarlar yalnız sunucuda
-// (ELEVENLABS_API_KEY, OPENAI_API_KEY). Uzun podcast metnini istemci parçalara böler ve
-// her parçayı ayrı istekle gönderir.
+// Metin parçasını seslendirip ikili ses döner: ElevenLabs/OpenAI için MP3, Gemini için WAV.
+// Anahtarlar yalnız sunucuda (ELEVENLABS_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY). Uzun podcast
+// metnini istemci parçalara böler ve her parçayı ayrı istekle gönderir. Gemini parçası, iki
+// sunucunun konuşma sıralarını (erkek/kadın) birlikte içerir ve tek seferde iki sesle okunur.
 //
 // Korumalar (kullanıcı girişi yok): aynı köken, IP başına + toplam saatlik istek sayısı ve
 // karakter kotası, girdi doğrulama (parça uzunluğu, ses kimliği biçimi, hız/stil aralığı).
@@ -27,7 +31,8 @@ const MAX_BODY_BYTES = ELEVENLABS_MAX_CHARS * 4 + 1024;
 
 type SpeechInput =
   | { provider: 'elevenlabs'; voiceId: string; text: string; speed?: number; style?: number }
-  | { provider: 'openai'; role: OpenAiVoiceRole; text: string; speed?: number };
+  | { provider: 'openai'; role: OpenAiVoiceRole; text: string; speed?: number }
+  | { provider: 'gemini'; turns: GeminiTurn[]; maleVoice: string; femaleVoice: string; chars: number };
 
 type ParsedInput = { ok: true; input: SpeechInput } | { ok: false; error: string };
 
@@ -43,6 +48,9 @@ function parseInput(body: unknown): ParsedInput {
   }
   const { provider, text, voiceId, voice, speed, style } = body as Record<string, unknown>;
 
+  if (provider === 'gemini') {
+    return parseGeminiInput(body as Record<string, unknown>);
+  }
   if (provider !== 'elevenlabs' && provider !== 'openai') {
     return { ok: false, error: 'Geçersiz seslendirme servisi.' };
   }
@@ -77,6 +85,56 @@ function parseInput(body: unknown): ParsedInput {
   return { ok: true, input: { provider, role: voice, text, speed: parsedSpeed } };
 }
 
+function parseGeminiInput({ turns, maleVoice, femaleVoice }: Record<string, unknown>): ParsedInput {
+  if (!isGeminiVoice(maleVoice) || !isGeminiVoice(femaleVoice)) {
+    return { ok: false, error: 'Geçersiz ses seçimi.' };
+  }
+  if (!Array.isArray(turns) || turns.length === 0 || turns.length > GEMINI_TTS_MAX_TURNS) {
+    return { ok: false, error: `Konuşma sırası sayısı 1 ile ${GEMINI_TTS_MAX_TURNS} arasında olmalı.` };
+  }
+
+  const parsedTurns: GeminiTurn[] = [];
+  let chars = 0;
+  for (const turn of turns) {
+    const { speaker, text } = (turn ?? {}) as Record<string, unknown>;
+    if (speaker !== 'male' && speaker !== 'female') {
+      return { ok: false, error: 'Geçersiz konuşmacı.' };
+    }
+    if (typeof text !== 'string' || text.trim().length === 0) {
+      return { ok: false, error: 'Metin boş olamaz.' };
+    }
+    chars += text.length;
+    parsedTurns.push({ speaker, text: text.trim() });
+  }
+  if (chars > GEMINI_TTS_MAX_CHARS) {
+    return { ok: false, error: `Metin parçası en fazla ${GEMINI_TTS_MAX_CHARS} karakter olabilir.` };
+  }
+
+  return { ok: true, input: { provider: 'gemini', turns: parsedTurns, maleVoice, femaleVoice, chars } };
+}
+
+function isProviderConfigured(input: SpeechInput): boolean {
+  switch (input.provider) {
+    case 'elevenlabs':
+      return isElevenLabsConfigured();
+    case 'openai':
+      return isOpenAiTtsConfigured();
+    case 'gemini':
+      return isGeminiConfigured();
+  }
+}
+
+async function synthesize(input: SpeechInput): Promise<{ audio: Uint8Array | ArrayBuffer; contentType: string }> {
+  switch (input.provider) {
+    case 'elevenlabs':
+      return { audio: await synthesizeElevenLabs(input), contentType: 'audio/mpeg' };
+    case 'openai':
+      return { audio: await synthesizeOpenAi(input), contentType: 'audio/mpeg' };
+    case 'gemini':
+      return { audio: await synthesizeGemini(input), contentType: 'audio/wav' };
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) {
     return json({ error: 'İzin verilmeyen kaynak.' }, 403);
@@ -93,29 +151,27 @@ export async function POST(req: NextRequest) {
   }
   const { input } = parsed;
 
-  const configured = input.provider === 'elevenlabs' ? isElevenLabsConfigured() : isOpenAiTtsConfigured();
-  if (!configured) {
+  if (!isProviderConfigured(input)) {
     return json({ error: 'Seslendirme şu an kullanılamıyor.' }, 503);
   }
 
-  if (!takeAll(clientIp(req), [[ttsRequestLimiter, 1], [ttsCharLimiter, input.text.length]])) {
+  const chars = input.provider === 'gemini' ? input.chars : input.text.length;
+  if (!takeAll(clientIp(req), [[ttsRequestLimiter, 1], [ttsCharLimiter, chars]])) {
     return rateLimitedResponse(600);
   }
 
   try {
-    const audio = input.provider === 'elevenlabs'
-      ? await synthesizeElevenLabs(input)
-      : await synthesizeOpenAi(input);
+    const { audio, contentType } = await synthesize(input);
 
-    return new NextResponse(audio, {
+    return new NextResponse(audio as BodyInit, {
       status: 200,
       headers: {
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': contentType,
         'Cache-Control': 'no-store',
       },
     });
   } catch (error) {
-    if (error instanceof TtsNotConfiguredError) {
+    if (error instanceof TtsNotConfiguredError || error instanceof GeminiNotConfiguredError) {
       return json({ error: 'Seslendirme şu an kullanılamıyor.' }, 503);
     }
     console.error(`[api/tts/speech] ${input.provider} hatası:`, error);

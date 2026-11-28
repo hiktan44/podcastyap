@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import * as elevenlabsService from '@/services/elevenlabs'
+import { isGeminiTtsEnabled } from '@/services/gemini-tts'
 
 export default function ResultPage() {
   const router = useRouter()
@@ -152,7 +153,8 @@ export default function ResultPage() {
       try {
         const link = document.createElement('a')
         link.href = audioUrl
-        link.download = 'podcast.mp3'
+        // Gemini seslendirmesi WAV üretir; diğer servisler MP3.
+        link.download = isGeminiTtsEnabled() ? 'podcast.wav' : 'podcast.mp3'
         link.click()
       } catch (error) {
         console.error('Dosya indirme hatası:', error)

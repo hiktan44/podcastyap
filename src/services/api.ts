@@ -2,6 +2,7 @@
 import * as openaiService from './openai';
 import * as geminiService from './gemini';
 import * as elevenlabsService from './elevenlabs';
+import * as geminiTts from './gemini-tts';
 import * as deepseekService from './deepseek';
 import * as grokService from './grok';
 
@@ -516,6 +517,9 @@ export interface VoiceSettings {
 
 // API fonksiyonları
 export async function getVoices(): Promise<Voice[]> {
+  if (geminiTts.isGeminiTtsEnabled()) {
+    return geminiTts.getGeminiVoices();
+  }
   try {
     // Seslendirme kapalıysa mock veri döndür
     if (!elevenlabsService.isElevenLabsEnabled()) {
@@ -571,6 +575,14 @@ export async function generatePodcast(
  * Ses önizleme URL'si oluşturur
  */
 export async function getVoicePreview(voiceId: string): Promise<string> {
+  if (geminiTts.isGeminiTtsEnabled()) {
+    try {
+      return await geminiTts.generateGeminiVoicePreview(voiceId);
+    } catch (previewError) {
+      console.error('Gemini ses önizleme hatası:', previewError);
+      return '/default-audio.mp3';
+    }
+  }
   try {
     // Seslendirme kapalıysa mock audio döndür
     if (!elevenlabsService.isElevenLabsEnabled()) {
