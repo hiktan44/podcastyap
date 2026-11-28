@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { FileText, ArrowRight, ArrowLeft, Save, Mic, FileCheck, Volume2, Loader } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import { generatePodcast } from '@/services/api'
+import { isGeminiTtsEnabled } from '@/services/gemini-tts'
+import GeminiVoicePicker from '@/components/features/GeminiVoicePicker'
 
 export default function ScriptPage() {
   const router = useRouter()
@@ -176,6 +178,7 @@ export default function ScriptPage() {
 Kadın: Her konuşmacı için yeni satır kullanın."
         />
 
+        {isGeminiTtsEnabled() ? <GeminiVoicePicker /> : (
         <div className="mt-4 text-sm text-gray-400">
           <div className="flex items-center gap-1">
             <Volume2 size={14} />
@@ -188,6 +191,7 @@ Kadın: Her konuşmacı için yeni satır kullanın."
             <span className="text-pink-400">{state.voices.femaleVoiceId || 'Ses seçilmedi'}</span>
           </div>
         </div>
+        )}
       </div>
 
       <div className="flex justify-between">
