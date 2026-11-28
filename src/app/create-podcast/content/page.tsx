@@ -7,6 +7,7 @@ import { usePodcastContext } from '@/context/PodcastContext'
 import { FileUpload } from '@/components/FileUpload'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
 import { isGeminiEnabled } from '@/services/gemini'
+import { isOpenAIEnabled } from '@/services/openai'
 
 const AI_MODELS = [
   { id: 'gemini', name: 'Google Gemini 4 Hydrogen', description: 'Google\'ın en güncel Gemini 4 Hydrogen yapay zeka modeli', active: true },
@@ -135,7 +136,7 @@ export default function ContentPage() {
         
         try {
           // Hangi AI modelini kullanacağını seç
-          if (selectedModel === 'openai' && process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+          if (selectedModel === 'openai' && isOpenAIEnabled()) {
             console.log('OpenAI modeli ile işleniyor...');
             const OpenAI = await import('@/services/openai');
             podcastScript = await OpenAI.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
@@ -161,7 +162,7 @@ export default function ContentPage() {
           // else if (selectedModel === 'grok') { ... }
           // else if (selectedModel === 'deepseek') { ... }
           
-          // Varsayılan olarak mevcut API anahtarına göre seç
+          // Varsayılan olarak açık olan modele göre seç
           else if (isGeminiEnabled()) {
             console.log('Varsayılan Gemini modeli ile işleniyor...');
             const Gemini = await import('@/services/gemini');
@@ -173,7 +174,7 @@ export default function ContentPage() {
               podcastScript = formatTextToPodcast(text, state.duration);
             }
           }
-          else if (process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+          else if (isOpenAIEnabled()) {
             console.log('Varsayılan OpenAI modeli ile işleniyor...');
             const OpenAI = await import('@/services/openai');
             podcastScript = await OpenAI.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
@@ -185,8 +186,8 @@ export default function ContentPage() {
             }
           }
           else {
-            // API anahtarı yok, direk formatlama yap
-            console.log('API anahtarı bulunamadı, direk formatlama yapılıyor...');
+            // Açık model yok, direk formatlama yap
+            console.log('Açık model bulunamadı, direk formatlama yapılıyor...');
             // Metin içeriğini formatla
             if (text && text.trim().length > 0) {
               console.log('Metin formatlanıyor...');
