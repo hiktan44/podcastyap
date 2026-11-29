@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { Loader } from 'lucide-react'
 import { loginHref, useSession } from '@/services/auth-client'
 
@@ -10,15 +10,16 @@ import { loginHref, useSession } from '@/services/auth-client'
 // bu kapı yalnız kullanıcıyı işin başında giriş sayfasına yönlendirir.
 export default function CreatePodcastLayout({ children }: { children: React.ReactNode }) {
   const { loading, authRequired, user } = useSession()
-  const router = useRouter()
   const pathname = usePathname()
   const blocked = authRequired && !user
 
   useEffect(() => {
     if (!loading && blocked) {
-      router.replace(loginHref(pathname))
+      // Tam sayfa yönlendirme: canlıda istemci tarafı router.replace ilk yüklemede bazen düşüyordu
+      // ve sayfa "yönlendiriliyor" yazısında takılı kalıyordu.
+      window.location.replace(loginHref(pathname))
     }
-  }, [loading, blocked, router, pathname])
+  }, [loading, blocked, pathname])
 
   if (loading || blocked) {
     return (
