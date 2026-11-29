@@ -31,6 +31,12 @@ export const authLimiter = new RateLimiter(
   envNumber(process.env.AUTH_RATE_LIMIT_GLOBAL, 3000),
 );
 
+/** Web sayfası çekme (sunucu başka sitelere istek atar). */
+export const webFetchLimiter = new RateLimiter(
+  envNumber(process.env.WEB_FETCH_RATE_LIMIT_PER_IP, 30),
+  envNumber(process.env.WEB_FETCH_RATE_LIMIT_GLOBAL, 1000),
+);
+
 /** Ses listesi ve bağlantı kontrolü gibi ucuz sorgular. */
 export const lookupLimiter = new RateLimiter(
   envNumber(process.env.LOOKUP_RATE_LIMIT_PER_IP, 60),
