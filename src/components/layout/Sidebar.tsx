@@ -21,6 +21,9 @@ import {
   Plus
 } from 'lucide-react'
 
+/** Başlıktaki menü düğmesinin kenar çubuğu çekmecesini açıp kapatmak için yaydığı olay. */
+export const SIDEBAR_TOGGLE_EVENT = 'podcastyap:kenar-cubugu'
+
 const categories = [
   { name: 'Anasayfa', path: '/', icon: Home },
   { name: 'Dashboard', path: '/dashboard', icon: BarChart },
@@ -44,10 +47,25 @@ export default function Sidebar() {
   const pathname = usePathname()
   const [activeLink, setActiveLink] = useState(pathname)
 
-  // Sayfanın pathnameini takip ederek aktif linki güncelleme
+  // Dar ekranlarda (1024px altı) kenar çubuğu çekmecedir; başlıktaki menü düğmesi açar.
+  const [open, setOpen] = useState(false)
+
+  // Sayfanın pathnameini takip ederek aktif linki güncelleme; sayfa değişince çekmece kapanır.
   useEffect(() => {
     setActiveLink(pathname)
+    setOpen(false)
   }, [pathname])
+
+  useEffect(() => {
+    const toggle = () => setOpen((value) => !value)
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    window.addEventListener(SIDEBAR_TOGGLE_EVENT, toggle)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, toggle)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
 
   // Link tıklamalarını yönet, aktif linki güncelle
   const handleLinkClick = (path: string) => {
@@ -55,7 +73,21 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="w-[250px] min-h-screen border-r border-border bg-background p-4 fixed left-0 top-0 overflow-y-auto">
+    <>
+    {open && (
+      <button
+        type="button"
+        aria-label="Menüyü kapat"
+        onClick={() => setOpen(false)}
+        className="fixed inset-0 z-30 bg-black/60 md:hidden"
+      />
+    )}
+    <aside
+      id="kenar-cubugu"
+      className={`fixed bottom-0 left-0 top-0 z-40 w-[250px] overflow-y-auto border-r border-border bg-background p-4 transition-transform duration-200 md:z-20 md:translate-x-0 ${
+        open ? 'translate-x-0' : 'invisible -translate-x-full md:visible'
+      }`}
+    >
       <div className="mb-8 mt-2">
         <Link 
           href="/" 
@@ -142,5 +174,6 @@ export default function Sidebar() {
         </div>
       </nav>
     </aside>
+    </>
   )
 } 

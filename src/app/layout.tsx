@@ -12,8 +12,8 @@ const govde = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-govde
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "PODCASTYAP - AI Powered Podcasting Platform",
-  description: "Create, edit, and distribute AI-powered podcasts with multi-language support",
+  title: "PODCASTYAP — Metinden iki sesli podcast",
+  description: "Bir yazıyı, web sayfasını ya da PDF'i iki sunuculu Türkçe bir podcast'e dönüştür.",
 };
 
 export default function RootLayout({
@@ -27,9 +27,9 @@ export default function RootLayout({
         <PodcastProvider>
           <div className="flex min-h-screen bg-dark text-light">
             <Sidebar />
-            <div className="flex-1 ml-[250px]">
+            <div className="min-w-0 flex-1 md:ml-[250px]">
               <Header />
-              <main className="container-max mt-14 p-6">
+              <main className="container-max mt-14 p-4 md:p-6">
                 {children}
               </main>
             </div>
