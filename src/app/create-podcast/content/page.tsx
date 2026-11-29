@@ -6,6 +6,7 @@ import { FileText, ArrowRight, ArrowLeft, Upload, Globe, FileEdit, Loader } from
 import { usePodcastContext } from '@/context/PodcastContext'
 import { FileUpload } from '@/components/FileUpload'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
+import { normalizeWebUrl, WEB_URL_ERROR } from '@/lib/web-url'
 import { isGeminiEnabled } from '@/services/gemini'
 import { isOpenAIEnabled } from '@/services/openai'
 import { isGrokEnabled } from '@/services/grok'
@@ -63,15 +64,11 @@ export default function ContentPage() {
     router.push('/create-podcast/settings')
   }
 
-  const validateUrl = (url: string): boolean => {
-    try {
-      new URL(url)
-      setUrlError(null)
-      return true
-    } catch {
-      setUrlError('Geçerli bir URL girmelisiniz')
-      return false
-    }
+  // "postaist.com" ya da "www.postaist.com" da kabul edilir; şema yoksa https:// eklenir.
+  const validateUrl = (value: string): string | null => {
+    const normalized = normalizeWebUrl(value)
+    setUrlError(normalized ? null : WEB_URL_ERROR)
+    return normalized
   }
 
   const handleFileUpload = (files: FileList) => {
@@ -126,15 +123,17 @@ export default function ContentPage() {
           throw error;
         }
       } else if (activeTab === 'url') {
-        if (!validateUrl(url)) {
+        const normalizedUrl = validateUrl(url)
+        if (!normalizedUrl) {
           setProcessing(false)
           setProgress(0)
           return
         }
+        setUrl(normalizedUrl)
         setProgress(30)
         setStatusMessage('Web içeriği alınıyor...')
-        console.log('URL işleme başlıyor:', url);
-        podcastScript = await generatePodcastFromUrl(url, state.duration, outputLanguage, selectedModel)
+        console.log('URL işleme başlıyor:', normalizedUrl);
+        podcastScript = await generatePodcastFromUrl(normalizedUrl, state.duration, outputLanguage, selectedModel)
         console.log('URL işleme tamamlandı, script uzunluğu:', podcastScript.length);
         setProgress(70)
       } else {
@@ -524,18 +523,28 @@ export default function ContentPage() {
             {activeTab === 'url' && (
               <div className="space-y-4">
                 <p className="text-sm text-gray-400">
-                  Bir web sayfasının URL'sini girin. İçerik otomatik olarak çekilecek ve podcast metnine dönüştürülecektir.
+                  Bir web sayfasının adresini girin (ör. postaist.com ya da postaist.com/blog). İçerik otomatik olarak çekilecek ve podcast metnine dönüştürülecektir.
                 </p>
                 <div className="flex-1">
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label="Web sayfası adresi"
                     value={url}
                     onChange={(e) => {
                       setUrl(e.target.value)
                       if (urlError) validateUrl(e.target.value)
                     }}
+                    onBlur={() => {
+                      // Alandan çıkınca adresi tamamlanmış haliyle göster (ör. https://postaist.com/).
+                      const normalized = url.trim() ? validateUrl(url) : null
+                      if (normalized) setUrl(normalized)
+                    }}
                     className="w-full p-3 bg-gray-800/50 border border-gray-700 rounded-lg"
-                    placeholder="https://example.com/article"
+                    placeholder="postaist.com/blog"
                   />
                   {urlError && <p className="text-red-500 mt-1 text-sm">{urlError}</p>}
                 </div>

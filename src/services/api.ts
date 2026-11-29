@@ -386,6 +386,9 @@ function getDefaultPodcastScript(duration: number): string {
   return '';
 }
 
+/** Web sayfası alınamadığında kullanıcıya gösterilecek hata. */
+export class WebContentError extends Error {}
+
 /**
  * URL içeriğinden podcast script'i oluşturur
  */
@@ -398,34 +401,24 @@ export async function generatePodcastFromUrl(
   try {
     console.log(`URL'den podcast oluşturuluyor. Hedef süre: ${targetDuration} dakika, Model: ${aiModel || 'default'}`);
     
-    // URL içeriğini çekmek için web scraping işlemi
-    let webContent = '';
+    // Sayfayı kendi sunucumuz çeker ve okunabilir metne çevirir (dış CORS vekili yok).
+    // Çekilemezse hata fırlatılır: uydurma bir metin podcast'e dönüşmesin.
+    console.log('Web içeriği çekiliyor:', url);
+    const response = await fetch('/api/web-content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    const page = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new WebContentError(page?.error || `Web sayfası alınamadı (${response.status}).`);
+    }
+    const webContent = [page.title, page.text].filter(Boolean).join('\n\n');
+    console.log(`${webContent.length} karakter web içeriği alındı`);
 
-    try {
-      // İçeriği çekmeye çalış
-      console.log('Web içeriği çekiliyor:', url);
-      
-      // Basit proxy kullanarak CORS sorunlarını aşma
-      const corsProxyUrl = 'https://api.allorigins.win/raw?url=';
-      const response = await fetch(corsProxyUrl + encodeURIComponent(url));
-      
-      if (!response.ok) {
-        throw new Error(`Web içeriği çekerken hata: ${response.status}`);
-      }
-      
-      webContent = await response.text();
-      console.log(`${webContent.length} karakter web içeriği alındı`);
-      
-      // HTML içeriğini temizleme - basit bir çözüm
-      webContent = webContent.replace(/<[^>]*>/g, ' ')  // HTML etiketlerini kaldır
-                            .replace(/\s+/g, ' ')      // Fazla boşlukları temizle
-                            .trim();
-      
-      console.log('Web içeriği temizlendi ve işlemeye hazır');
-    } 
-    catch (fetchError) {
-      console.error('Web içeriği çekme hatası:', fetchError);
-      webContent = `Bu bir örnek web içeriğidir. URL (${url}) için gerçek içerik çekilemedi.`;
+    // "Direkt Formatlama": yapay zekâ kullanmadan metni diyaloğa çevir (dosya akışıyla aynı).
+    if (aiModel === 'none') {
+      return formatRawTextToPodcast(webContent, targetDuration);
     }
     
     // Seçilen modele göre AI servisini kullan

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FileUpload } from '@/components/FileUpload'
 import { AudioPlayer } from '@/components/AudioPlayer'
 import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
+import { normalizeWebUrl, WEB_URL_ERROR } from '@/lib/web-url'
 
 export default function PodcastsPage() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft'>('all')
@@ -92,15 +93,11 @@ export default function PodcastsPage() {
     }
   };
 
-  const validateUrl = (url: string): boolean => {
-    try {
-      new URL(url);
-      setUrlError(null);
-      return true;
-    } catch {
-      setUrlError("Geçerli bir URL giriniz");
-      return false;
-    }
+  // "postaist.com" ya da "www.postaist.com" da kabul edilir; şema yoksa https:// eklenir.
+  const validateUrl = (value: string): string | null => {
+    const normalized = normalizeWebUrl(value);
+    setUrlError(normalized ? null : WEB_URL_ERROR);
+    return normalized;
   };
 
   const handleUrlSubmit = async () => {
@@ -109,12 +106,8 @@ export default function PodcastsPage() {
       return;
     }
 
-    let processedUrl = webUrl.trim();
-    if (!processedUrl.startsWith('http')) {
-      processedUrl = 'https://' + processedUrl;
-    }
-
-    if (!validateUrl(processedUrl)) {
+    const processedUrl = validateUrl(webUrl);
+    if (!processedUrl) {
       return;
     }
 
@@ -179,13 +172,18 @@ export default function PodcastsPage() {
               <p className="text-sm text-gray-400">Web sayfasının adresini girin</p>
               <div className="flex gap-2">
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label="Web sayfası adresi"
                   value={webUrl}
                   onChange={(e) => {
                     setWebUrl(e.target.value);
                     if (urlError) validateUrl(e.target.value);
                   }}
-                  placeholder="https://example.com"
+                  placeholder="postaist.com"
                   className={`flex-1 px-4 py-2 rounded-lg bg-gray-800 border ${urlError ? 'border-red-500' : 'border-gray-700'} focus:outline-none focus:border-primary`}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleUrlSubmit();
