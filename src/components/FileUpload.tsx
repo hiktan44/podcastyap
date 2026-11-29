@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { Upload, File, X } from 'lucide-react';
+import { DOCUMENT_ACCEPT, isSupportedDocument } from '@/services/document-text';
 
 interface FileUploadProps {
   onUpload: (files: FileList) => void;
@@ -14,11 +15,11 @@ interface FileUploadProps {
 
 export function FileUpload({
   onUpload,
-  accept = 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  accept = DOCUMENT_ACCEPT,
   multiple = true,
   maxSize = 50,
   title = 'Dosyaları Yükle',
-  description = 'PDF veya Word dosyalarınızı sürükleyip bırakabilir veya tıklayarak seçebilirsiniz.'
+  description = 'PDF, Word (.docx) ya da metin dosyalarınızı sürükleyip bırakabilir veya tıklayarak seçebilirsiniz.'
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -37,10 +38,10 @@ export function FileUpload({
     }
 
     // Dosya tipi kontrolü
-    const acceptedTypes = accept.split(',');
+    // Uzantıya da bakılır: bazı sistemler dosya türünü boş bildirir.
     for (const file of files) {
-      if (!acceptedTypes.some(type => file.type === type)) {
-        setFileError('Sadece PDF ve Word dosyaları yüklenebilir.');
+      if (!isSupportedDocument(file)) {
+        setFileError(`${file.name}: Yalnız PDF, Word (.docx) ve metin (.txt, .md) dosyaları yüklenebilir. Eski .doc dosyalarını .docx olarak kaydedin.`);
         return false;
       }
     }

@@ -5,34 +5,10 @@ import * as elevenlabsService from './elevenlabs';
 import * as geminiTts from './gemini-tts';
 import * as deepseekService from './deepseek';
 import * as grokService from './grok';
+import { DocumentReadError, extractDocumentText } from './document-text';
 
 // Bu dosyada hiçbir sağlayıcı API anahtarı YOK. Model çağrıları servis dosyaları üzerinden
 // kendi sunucu uçlarımıza gider; burada yalnız gizli olmayan açık/kapalı bayrakları okunur.
-
-/**
- * Dosyayı text olarak okumak için yardımcı fonksiyon
- */
-const readFileAsText = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    // Dosya tipini kontrol et
-    if (!file.type.match('text/plain') && 
-        !file.name.endsWith('.txt') && 
-        !file.name.endsWith('.md') &&
-        !file.type.match('application/json')) {
-      console.warn(`Uyarı: ${file.name} desteklenmeyen bir dosya türü olabilir (${file.type})`);
-      // Yine de okumaya çalış
-    }
-    
-    const reader = new FileReader();
-    reader.onload = () => {
-      resolve(reader.result as string);
-    };
-    reader.onerror = () => {
-      reject(new Error(`${file.name} dosyası okunamadı`));
-    };
-    reader.readAsText(file);
-  });
-};
 
 // Mock podcast script
 const getMockPodcastScript = () => {
@@ -74,25 +50,27 @@ export async function generatePodcastFromFiles(
     
     // Dosyaları işle ve içeriklerini oku
     const fileContents: string[] = [];
+    const readErrors: string[] = [];
     
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       console.log(`İşleniyor: ${file.name} (${file.type}, ${file.size} byte)`);
       
       try {
-        // Dosyayı text olarak oku
-        const text = await readFileAsText(file);
+        // PDF ve Word (.docx) ikili biçimlerdir: metin, biçime göre ayrıştırılarak çıkarılır.
+        const text = await extractDocumentText(file);
         fileContents.push(text);
         console.log(`Dosya okundu: ${file.name} (${text.length} karakter)`);
       } catch (fileError) {
         console.error(`Dosya okuma hatası (${file.name}):`, fileError);
-        // Hataya rağmen işleme devam et
+        readErrors.push(fileError instanceof DocumentReadError ? fileError.message : `${file.name} dosyası okunamadı.`);
+        // Diğer dosyalarla devam et
       }
     }
     
-    // Dosya içeriği bulunamadıysa hata fırlat
+    // Hiçbir dosya okunamadıysa nedenini kullanıcıya göster
     if (fileContents.length === 0) {
-      throw new Error('Okunabilen dosya bulunamadı veya dosyalar boş');
+      throw new DocumentReadError(readErrors.join(' ') || 'Okunabilen dosya bulunamadı veya dosyalar boş.');
     }
     
     // Tüm içerikleri birleştir
@@ -199,7 +177,11 @@ export async function generatePodcastFromFiles(
     return formatRawTextToPodcast(combinedText, targetDuration);
   } catch (error) {
     console.error('Podcast oluşturma hatası:', error);
-    // Herhangi bir hata durumunda varsayılan bir podcast metni döndür
+    // Dosya okunamadıysa kullanıcı nedenini görmeli (ör. taranmış PDF); varsayılan metinle örtme.
+    if (error instanceof DocumentReadError) {
+      throw error;
+    }
+    // Diğer hatalarda varsayılan bir podcast metni döndür
     return getDefaultPodcastScript(targetDuration);
   }
 }
