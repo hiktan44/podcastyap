@@ -1,96 +1,89 @@
-'use client'
-
-import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { RundownDemo } from '@/components/landing/RundownDemo'
+import { SignalChain } from '@/components/landing/SignalChain'
+import { VoiceStrip } from '@/components/landing/VoiceStrip'
+import { Faq } from '@/components/landing/Faq'
+
+export const metadata: Metadata = {
+  title: 'PODCASTYAP — Metinden iki sesli podcast',
+  description:
+    'Bir yazıyı, web sayfasını ya da PDF’i Murat ile Elif’in sohbet ettiği Türkçe bir podcast’e dönüştür. Senaryoyu düzenle, sesleri seç, dinle.',
+}
+
+function SectionHead({ eyebrow, title, id }: { eyebrow: string; title: string; id: string }) {
+  return (
+    <div className="mb-6 flex items-baseline gap-4">
+      <span className="font-mono text-[11px] uppercase tracking-widest text-gray-400">{eyebrow}</span>
+      <h2 id={id} className="text-2xl font-semibold text-foreground md:text-[1.75rem]">
+        {title}
+      </h2>
+    </div>
+  )
+}
 
 export default function Home() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <div className="space-y-16">
-        {/* Hero Section */}
-        <section className="py-12 md:py-24 bg-dark">
-          <div className="container-max">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-              <div className="space-y-6">
-                <h1 className="text-4xl md:text-6xl font-bold text-light">
-                  AI Powered <span className="text-primary">Podcasting</span>
-                </h1>
-                <p className="text-xl text-gray-300">
-                  Create professional podcasts with AI voices, transcriptions, and multi-language support.
-                </p>
-                <div className="flex gap-4">
-                  <Link href="/create-podcast" className="primary-btn flex items-center gap-2">
-                    <span>Podcast Oluştur</span>
-                    <ArrowRight size={16} />
-                  </Link>
-                  <button className="border border-gray-600 hover:border-primary text-white py-2 px-4 rounded">
-                    <span>Demo Dinle</span>
-                  </button>
-                </div>
-              </div>
-              <div className="relative h-64 md:h-96 bg-gradient-to-br from-primary/15 via-secondary to-secondary border border-border flex items-center justify-center rounded-lg">
-                {/* Gerçek resim yüklenemeyebilir, bunun yerine dekoratif bir ikon ve metin gösterelim */}
-                <div className="text-center">
-                  <div className="text-primary text-5xl mb-4">🎙️</div>
-                  <p className="text-gray-400">Podcast Dashboard</p>
-                </div>
-              </div>
-            </div>
+    <div className="space-y-20 pb-16 pt-4">
+      <section aria-labelledby="hero-baslik" className="grid items-center gap-10 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="space-y-6">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-primary">Metin girer, sohbet çıkar</p>
+          <h1 id="hero-baslik" className="text-4xl font-bold leading-[1.08] text-foreground md:text-5xl">
+            Okuduğun her şey, iki kişilik bir sohbete dönüşsün.
+          </h1>
+          <p className="max-w-[46ch] text-lg leading-relaxed text-gray-300">
+            Bir yazıyı, web sayfasını ya da PDF’i ver; Murat ile Elif onu kendi aralarında konuşarak anlatsın.
+            Senaryoyu önce sen okursun, sesler sonra gelir.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/create-podcast" className="primary-btn gap-2 px-5 py-2.5">
+              Podcast oluştur <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <a
+              href="#nasil-calisiyor"
+              className="rounded-md px-4 py-2.5 text-gray-300 underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Nasıl çalışıyor?
+            </a>
           </div>
-        </section>
+        </div>
+        <RundownDemo />
+      </section>
 
-        {/* Features Section */}
-        <section className="py-16">
-          <div className="container-max">
-            <h2 className="text-3xl font-bold mb-12 text-center">Podcasting Platform Features</h2>
-            <div className="feature-grid">
-              {[
-                { title: 'AI Voice Generation', icon: '🎙️', description: 'Create natural sounding voices with our AI technology' },
-                { title: 'Multi-language Support', icon: '🌐', description: 'Translate and dub your podcasts into multiple languages' },
-                { title: 'Text to Podcast', icon: '📝', description: 'Convert articles and text content into podcast episodes' },
-                { title: 'Audio Editing Tools', icon: '✂️', description: 'Professional-grade tools for perfect audio quality' },
-                { title: 'Distribution', icon: '📢', description: 'Publish to all major podcast platforms with one click' },
-                { title: 'Analytics', icon: '📊', description: 'Detailed listener analytics and engagement metrics' },
-              ].map((feature, index) => (
-                <div key={index} className="bg-secondary p-6 rounded-lg hover:shadow-md transition-all hover:bg-opacity-80">
-                  <div className="text-4xl mb-4">{feature.icon}</div>
-                  <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-gray-300">{feature.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+      <section aria-labelledby="nasil-calisiyor" className="scroll-mt-20">
+        <SectionHead eyebrow="Sinyal yolu" title="Nasıl çalışıyor?" id="nasil-calisiyor" />
+        <SignalChain />
+      </section>
 
-        {/* Demo Player Section */}
-        <section className="py-16 bg-secondary">
-          <div className="container-max">
-            <h2 className="text-3xl font-bold mb-12 text-center">Try Our AI Voices</h2>
-            <div className="max-w-3xl mx-auto bg-dark p-6 rounded-lg">
-              <div className="mb-6">
-                <h3 className="text-xl font-medium mb-2">Sample Podcast</h3>
-                <p className="text-gray-300 text-sm">Listen to samples generated with our AI technology</p>
-              </div>
-              <div className="bg-black/30 p-4 rounded-md flex items-center gap-4">
-                <button className="bg-primary text-primary-foreground rounded-full w-12 h-12 flex items-center justify-center">
-                  <span className="sr-only">Play</span>
-                  ▶
-                </button>
-                <div className="flex-1">
-                  <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div className="bg-primary h-full w-1/3"></div>
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-400 mt-1">
-                    <span>1:23</span>
-                    <span>4:56</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </Suspense>
+      <section aria-labelledby="sesler" className="grid gap-8 min-[1200px]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+        <div className="space-y-3">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-gray-400">Kanal başına bir ses</span>
+          <h2 id="sesler" className="text-2xl font-semibold text-foreground md:text-[1.75rem]">
+            Otuz ses, iki sandalye
+          </h2>
+          <p className="text-sm leading-relaxed text-gray-300">
+            Murat ve Elif’e hazır seslerden istediğini ver. Varsayılanlar olgun bir erkek ve kararlı bir kadın sesi;
+            beğenmezsen senaryo adımında değiştirirsin.
+          </p>
+        </div>
+        <VoiceStrip />
+      </section>
+
+      <section aria-labelledby="sss">
+        <SectionHead eyebrow="SSS" title="Sık sorulanlar" id="sss" />
+        <Faq />
+      </section>
+
+      <section className="flex flex-col items-start justify-between gap-6 rounded-lg border border-border bg-secondary p-6 md:flex-row md:items-center md:p-8">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold text-foreground">Elindeki ilk metinle dene.</h2>
+          <p className="text-sm text-gray-300">Giriş yap, kaynağı ver, senaryoyu birkaç dakikada oku.</p>
+        </div>
+        <Link href="/create-podcast" className="primary-btn shrink-0 gap-2 px-5 py-2.5">
+          Podcast oluştur <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </section>
+    </div>
   )
 }
