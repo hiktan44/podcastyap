@@ -9,6 +9,7 @@ import { loginHref, useSession } from '@/services/auth-client'
 import { splitPodcastRecording, type VideoAudioScene } from '@/lib/podcast-video-audio'
 import type { PodcastAudioRun } from '@/lib/wav'
 import VideoAvatarCatalog, { type AvatarSelection } from './VideoAvatarCatalog'
+import PodcastRecordingImport, { type ImportedPodcastRecording } from './PodcastRecordingImport'
 
 interface VideoRequest {
   requestId: string
@@ -73,9 +74,11 @@ export default function VideoPodcastStudio() {
   const { state } = usePodcastContext()
   const session = useSession()
   const fromResult = Boolean(state.podcastAudioUrl && state.podcastText && state.podcastAudioText === state.podcastText)
-  const recording = fromResult && state.podcastAudioUrl && state.podcastAudioRuns?.length
+  const [imported, setImported] = useState<ImportedPodcastRecording | null>(null)
+  const currentRecording = fromResult && state.podcastAudioUrl && state.podcastAudioRuns?.length
     ? { url: state.podcastAudioUrl, runs: state.podcastAudioRuns }
     : null
+  const recording = imported ?? currentRecording
   const [title, setTitle] = useState(() => fromResult ? 'Podcast bölümü' : '')
   const [script, setScript] = useState(state.podcastText ?? '')
   const [female, setFemale] = useState<AvatarSelection>(() => initialAvatar('tess'))
@@ -196,6 +199,13 @@ export default function VideoPodcastStudio() {
       <form onSubmit={renderVideo} className="space-y-5 rounded-xl border border-border bg-secondary/50 p-4 sm:p-6">
         <fieldset disabled={busy || Boolean(pending) || videoStatus === 'processing'} className="grid min-w-0 gap-6 lg:grid-cols-2">
           <VideoAvatarCatalog female={female} male={male} selectFemale={setFemale} selectMale={setMale} />
+          {!currentRecording && (
+            <PodcastRecordingImport onImport={(file) => {
+              setImported(file)
+              if (file) setTitle((current) => current || file.name)
+              setError('')
+            }} />
+          )}
           <label className="block lg:col-span-2">
             <span className="mb-2 block font-semibold">Bölüm başlığı</span>
             <input
