@@ -5,6 +5,7 @@ import { RundownDemo } from '@/components/landing/RundownDemo'
 import { SignalChain } from '@/components/landing/SignalChain'
 import { VoiceStrip } from '@/components/landing/VoiceStrip'
 import { Faq } from '@/components/landing/Faq'
+import { VideoPodcastDemo } from '@/components/landing/VideoPodcastDemo'
 
 export const metadata: Metadata = {
   title: 'PODCASTYAP — Metinden iki sesli podcast',
@@ -50,6 +51,8 @@ export default function Home() {
         </div>
         <RundownDemo />
       </section>
+
+      <VideoPodcastDemo />
 
       <section aria-labelledby="nasil-calisiyor" className="scroll-mt-20">
         <SectionHead eyebrow="Sinyal yolu" title="Nasıl çalışıyor?" id="nasil-calisiyor" />

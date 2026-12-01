@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { 
   ArrowLeft, 
   Download, 
@@ -252,7 +253,7 @@ export default function ResultPage() {
                 className="w-full" 
               />
               
-              <div className="mt-6 flex justify-center">
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
                   onClick={handleDownload}
                   className="primary-btn flex items-center gap-2"
@@ -261,6 +262,9 @@ export default function ResultPage() {
                   <Download size={16} />
                   <span>Podcast İndir</span>
                 </button>
+                <Link href="/video-podcast" className="rounded-md border border-border px-4 py-2 font-medium hover:border-primary">
+                  Bu senaryodan video yap
+                </Link>
               </div>
             </div>
           )}

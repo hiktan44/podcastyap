@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Video podcast
+
+`/video-podcast` iki HeyGen stüdyo avatarıyla bir Türkçe senaryoyu yatay 1080p videoya dönüştürür. Üretim için sunucuda `HEYGEN_API_KEY`, mevcut oturum ayarları ve `DATABASE_URL` gerekir. Anahtarı yalnızca sunucunun ortam değişkenlerine ekleyin. İş kayıtları mevcut PostgreSQL şemasıyla otomatik oluşturulur. İsteğe bağlı `VIDEO_PODCAST_DAILY_JOBS` ve `VIDEO_PODCAST_DAILY_JOBS_PER_USER` değişkenleri son 24 saatteki üretim üst sınırını değiştirir (varsayılan 6 ve 2).
+
+Her konuşma sırası HeyGen Studio’da ayrı bir sahneye dönüşür. HeyGen senaryoyu Türkçe olarak seslendirir. Üretim kapalıyken örnek video ve avatar kataloğu kullanılabilir.

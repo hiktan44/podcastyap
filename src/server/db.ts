@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS auth_tokens_user_idx ON auth_tokens (user_id, purpose);
+
+CREATE TABLE IF NOT EXISTS video_podcast_jobs (
+  id            uuid PRIMARY KEY,
+  owner_id      text NOT NULL,
+  title         text NOT NULL,
+  input_hash    text NOT NULL,
+  provider_id   text,
+  status        text NOT NULL DEFAULT 'submitting'
+    CHECK (status IN ('submitting', 'processing', 'completed', 'failed')),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS video_podcast_jobs_owner_idx ON video_podcast_jobs (owner_id, created_at DESC);
 `;
 
 let pool: Pool | null = null;

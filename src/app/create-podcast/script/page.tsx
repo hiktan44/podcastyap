@@ -41,6 +41,11 @@ export default function ScriptPage() {
     setPodcastText(script)
   }
 
+  const handleCreateVideo = () => {
+    setPodcastText(script)
+    router.push('/video-podcast')
+  }
+
   const handleGeneratePodcast = async () => {
     if (!script) return
 
@@ -124,6 +129,12 @@ export default function ScriptPage() {
     <div className="max-w-4xl mx-auto">
       {/* İlerleme çubuğu */}
       <ProgressBar />
+      <div className="mb-5 flex justify-end">
+        <button type="button" onClick={handleCreateVideo} disabled={!script.trim() || processing}
+          className="rounded-md border border-border px-4 py-2 font-medium text-foreground hover:border-primary disabled:opacity-50">
+          Bu senaryodan video yap
+        </button>
+      </div>
 
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold">Podcast Metni</h1>

@@ -18,7 +18,8 @@ import {
   Layers,
   Bookmark,
   Sparkles,
-  Plus
+  Plus,
+  Video
 } from 'lucide-react'
 
 /** Başlıktaki menü düğmesinin kenar çubuğu çekmecesini açıp kapatmak için yaydığı olay. */
@@ -29,6 +30,7 @@ const categories = [
   { name: 'Dashboard', path: '/dashboard', icon: BarChart },
   { name: 'Podcastler', path: '/podcasts', icon: Mic },
   { name: 'Podcast Oluştur', path: '/create-podcast', icon: Plus, highlight: true },
+  { name: 'Video Podcast Yap', path: '/video-podcast', icon: Video },
   { name: 'Telaffuz', path: '/pronunciations', icon: Headphones },
   { name: 'Sunucular', path: '/hosts', icon: Users },
   { name: 'Özellikler', path: '/features', icon: Sparkles },
