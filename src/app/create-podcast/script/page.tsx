@@ -18,16 +18,12 @@ export default function ScriptPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Context'ten verileri al
-    if (state.podcastText) {
-      setScript(state.podcastText)
+    if (!state.podcastText) {
+      router.replace('/create-podcast/content')
+      return
     }
-
-    // Script yoksa içerik sayfasına geri yönlendir
-    if (!state.podcastText && !script) {
-      router.push('/create-podcast/content')
-    }
-  }, [state.podcastText, router, script])
+    setScript(state.podcastText)
+  }, [state.podcastText, router])
 
   const handleBackClick = () => {
     router.push('/create-podcast/content')
