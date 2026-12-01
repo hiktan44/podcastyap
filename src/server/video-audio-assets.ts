@@ -16,13 +16,21 @@ export async function uploadVideoAudio(key: string, wav: Uint8Array) {
   const response = await fetchWithTimeout(ASSET_ENDPOINT, {
     method: 'POST', headers: { 'x-api-key': key }, body: form, redirect: 'error', cache: 'no-store',
   }, 35000)
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('Retry-After')
+    const seconds = retryAfter && /^\d+$/.test(retryAfter)
+      ? Number(retryAfter)
+      : Math.ceil((Date.parse(retryAfter ?? '') - Date.now()) / 1000)
+    console.warn('[video-audio] HeyGen upload rate limit', Number.isFinite(seconds) ? seconds : 'no retry header')
+    return { retryAfter: Number.isFinite(seconds) ? Math.max(1, seconds) : 60 } as const
+  }
   const result = await response.json().catch(() => ({}))
   const id = result.data?.asset_id ?? result.asset_id
   if (!response.ok || typeof id !== 'string' || !ASSET_ID.test(id)) {
     console.warn('[video-audio] HeyGen upload status', response.status)
     throw new Error('HeyGen ses parçasını kabul etmedi.')
   }
-  return id
+  return { id } as const
 }
 
 export function issueAudioAsset(owner: string, assetId: string, seconds: number) {

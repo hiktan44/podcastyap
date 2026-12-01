@@ -39,8 +39,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const id = await uploadVideoAudio(key, read.bytes)
-    return json({ token: issueAudioAsset(user.id, id, seconds) }, 201, headers)
+    const result = await uploadVideoAudio(key, read.bytes)
+    if (result.retryAfter !== undefined) {
+      return json({ error: 'HeyGen ses yükleme sınırına ulaşıldı.' }, 429,
+        { ...headers, 'Retry-After': String(result.retryAfter) })
+    }
+    return json({ token: issueAudioAsset(user.id, result.id, seconds) }, 201, headers)
   } catch {
     return json({ error: 'Ses parçası HeyGen’e gönderilemedi. Yeniden deneyebilirsin.' }, 502, headers)
   }

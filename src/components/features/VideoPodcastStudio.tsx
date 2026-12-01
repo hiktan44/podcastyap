@@ -36,38 +36,40 @@ async function readProject(id?: string) {
   return data as { available: boolean; job: VideoJob | null }
 }
 
+async function uploadAudioScene(wav: Uint8Array, onWait: (seconds: number) => void): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch('/api/video-podcast/audio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'audio/wav' },
+      body: wav as BodyInit,
+    })
+    const data = await response.json().catch(() => ({}))
+    if (response.ok && typeof data.token === 'string') return data.token
+
+    const seconds = Number(response.headers.get('Retry-After') ?? 60)
+    if (response.status !== 429 || attempt >= 3 || !Number.isFinite(seconds) || seconds > 120) {
+      throw new Error(data.error || 'Podcast sesi yüklenemedi.')
+    }
+    const wait = Math.max(seconds, 5 * (attempt + 1))
+    onWait(wait)
+    await new Promise<void>((resolve) => window.setTimeout(resolve, wait * 1000))
+  }
+}
+
 async function prepareAudioScenes(url: string, runs: PodcastAudioRun[], onProgress: (value: string) => void) {
   const recording = await fetch(url)
   if (!recording.ok) throw new Error('Podcast kaydı açılamadı. Sonuç ekranından yeniden deneyin.')
   const parts = splitPodcastRecording(new Uint8Array(await recording.arrayBuffer()), runs)
-  const scenes: VideoAudioScene[] = new Array(parts.length)
-  const controller = new AbortController()
-  let next = 0
-  let done = 0
-  async function upload() {
-    while (!controller.signal.aborted && next < parts.length) {
-      const index = next++
-      const { speaker, wav } = parts[index]
-      const response = await fetch('/api/video-podcast/audio', {
-        method: 'POST',
-        headers: { 'Content-Type': 'audio/wav' },
-        body: wav as BodyInit,
-        signal: controller.signal,
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok || typeof data.token !== 'string') {
-        throw new Error(data.error || 'Podcast sesi yüklenemedi.')
-      }
-      scenes[index] = { speaker, token: data.token }
-      onProgress(`Podcast sesi yükleniyor (${++done}/${parts.length})…`)
-    }
+  const scenes: VideoAudioScene[] = []
+  for (const { speaker, wav } of parts) {
+    const progress = `${scenes.length}/${parts.length}`
+    onProgress(`Podcast sesi yükleniyor (${progress})…`)
+    const token = await uploadAudioScene(wav, (seconds) => {
+      onProgress(`HeyGen ses yükleme sınırı (${progress}) · ${seconds} sn bekleniyor…`)
+    })
+    scenes.push({ speaker, token })
   }
-  try {
-    await Promise.all(Array.from({ length: Math.min(3, parts.length) }, upload))
-    return scenes
-  } finally {
-    controller.abort()
-  }
+  return scenes
 }
 
 export default function VideoPodcastStudio() {
