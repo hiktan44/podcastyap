@@ -10,7 +10,7 @@ export function VideoPodcastPlayer({ youtubeId }: { youtubeId: string }) {
   if (playing) {
     return (
       <iframe
-        title="Video podcast örneği — Tess ve Sawyer"
+        title="Video podcast örneği — Murat ve Elif"
         src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1`}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
@@ -22,7 +22,7 @@ export function VideoPodcastPlayer({ youtubeId }: { youtubeId: string }) {
 
   return (
     <button type="button" onClick={() => setPlaying(true)}
-      aria-label="Tess ve Sawyer örneğini YouTube oynatıcısında izle"
+      aria-label="Murat ve Elif örneğini YouTube oynatıcısında izle"
       className="group relative block aspect-video w-full overflow-hidden rounded-lg border border-border bg-black focus-visible:ring-2 focus-visible:ring-primary">
       <Image src="/podcast-video-demo.jpg" alt="" fill sizes="(max-width: 1023px) 90vw, 45vw" className="object-cover opacity-85 transition group-hover:opacity-100" />
       <span className="absolute inset-0 grid place-items-center">
