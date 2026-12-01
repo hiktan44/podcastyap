@@ -40,3 +40,5 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 `/video-podcast` iki HeyGen stüdyo avatarıyla bir Türkçe senaryoyu yatay 1080p videoya dönüştürür. Üretim için sunucuda `HEYGEN_API_KEY`, mevcut oturum ayarları ve `DATABASE_URL` gerekir. Anahtarı yalnızca sunucunun ortam değişkenlerine ekleyin. İş kayıtları mevcut PostgreSQL şemasıyla otomatik oluşturulur. İsteğe bağlı `VIDEO_PODCAST_DAILY_JOBS` ve `VIDEO_PODCAST_DAILY_JOBS_PER_USER` değişkenleri son 24 saatteki üretim üst sınırını değiştirir (varsayılan 6 ve 2).
 
 Her konuşma sırası HeyGen Studio’da ayrı bir sahneye dönüşür. HeyGen senaryoyu Türkçe olarak seslendirir. Üretim kapalıyken örnek video ve avatar kataloğu kullanılabilir.
+
+Avatar kataloğu, başlangıçta HeyGen’in herkese açık avatar ve pozlarından bir seçki gösterir. Sunucudaki HeyGen anahtarı ve oturum anahtarı tanımlandığında herkese açık avatarlar ve pozları sayfalı olarak HeyGen’den alınır.

@@ -1,0 +1,830 @@
+[
+  {
+    "id": "brynn-1",
+    "groupId": "e27ea0ee81ac439182e1d45255087972",
+    "name": "Brynn",
+    "look": "Brynn L4 Side",
+    "speaker": "female",
+    "heygenId": "febc7ba75fbe422c8d0db9ba6003943c",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brynn-2",
+    "groupId": "e27ea0ee81ac439182e1d45255087972",
+    "name": "Brynn",
+    "look": "Brynn L2 Side",
+    "speaker": "female",
+    "heygenId": "f51bcc73e39a4935b6989fba49b5898c",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brynn-3",
+    "groupId": "e27ea0ee81ac439182e1d45255087972",
+    "name": "Brynn",
+    "look": "Brynn L6 Side",
+    "speaker": "female",
+    "heygenId": "bdf1731a59ad4696bb2e883243f37350",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brynn-4",
+    "groupId": "e27ea0ee81ac439182e1d45255087972",
+    "name": "Brynn",
+    "look": "Brynn L4 Front",
+    "speaker": "female",
+    "heygenId": "b17f5769d77a46b699a322a7bc9e2919",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "casey-1",
+    "groupId": "a4f10fdcf59f472888bf1a3d80b034c9",
+    "name": "Casey",
+    "look": "Casey L4 Front",
+    "speaker": "female",
+    "heygenId": "f292f9ebbc1949338d39a9c666b0cb5f",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "casey-2",
+    "groupId": "a4f10fdcf59f472888bf1a3d80b034c9",
+    "name": "Casey",
+    "look": "Casey L7 Front",
+    "speaker": "female",
+    "heygenId": "dd3b4268b5b846bb9e75e03caf0e6893",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "casey-3",
+    "groupId": "a4f10fdcf59f472888bf1a3d80b034c9",
+    "name": "Casey",
+    "look": "Casey L2 Front",
+    "speaker": "female",
+    "heygenId": "d83b94958d6e46b3a2d0b6f4d9780ac5",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "casey-4",
+    "groupId": "a4f10fdcf59f472888bf1a3d80b034c9",
+    "name": "Casey",
+    "look": "Casey L6 Side",
+    "speaker": "female",
+    "heygenId": "d45d6087b2c242dc8340ffe21e89b0a2",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "saoirse-1",
+    "groupId": "80583d84b7c6492d863d73e0d9807781",
+    "name": "Saoirse",
+    "look": "Saoirse Livingroom 1",
+    "speaker": "female",
+    "heygenId": "fd878e6e6c0e4e8aae0bbf7e77935a1d",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "saoirse-2",
+    "groupId": "80583d84b7c6492d863d73e0d9807781",
+    "name": "Saoirse",
+    "look": "Saoirse Office 8",
+    "speaker": "female",
+    "heygenId": "ee45a16b921b442ba3275621d963bb31",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "saoirse-3",
+    "groupId": "80583d84b7c6492d863d73e0d9807781",
+    "name": "Saoirse",
+    "look": "Saoirse Office 7",
+    "speaker": "female",
+    "heygenId": "e6b9fc84f2b14fef864704913f4c2330",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "saoirse-4",
+    "groupId": "80583d84b7c6492d863d73e0d9807781",
+    "name": "Saoirse",
+    "look": "Saoirse Office 10",
+    "speaker": "female",
+    "heygenId": "b6fab7b4539040d1b7e1e3a586b56f16",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "liza-1",
+    "groupId": "3727ecd034ef4248afea2a3443f7d2b7",
+    "name": "Liza",
+    "look": "Liza Livingroom 3",
+    "speaker": "female",
+    "heygenId": "f533565ede904b018fab4d03060db7d5",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "liza-2",
+    "groupId": "3727ecd034ef4248afea2a3443f7d2b7",
+    "name": "Liza",
+    "look": "Liza Kitchen 2",
+    "speaker": "female",
+    "heygenId": "edae2c89971c4486bf9b9b698e4ce7f1",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "liza-3",
+    "groupId": "3727ecd034ef4248afea2a3443f7d2b7",
+    "name": "Liza",
+    "look": "Liza Livingroom 6",
+    "speaker": "female",
+    "heygenId": "ecd05b68b6484e69b57517070b968c7c",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "liza-4",
+    "groupId": "3727ecd034ef4248afea2a3443f7d2b7",
+    "name": "Liza",
+    "look": "Liza Livingroom 7",
+    "speaker": "female",
+    "heygenId": "ebe469c50f1645be930cd6a0d197e4cf",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "genevieve-1",
+    "groupId": "560a2f08876b4164936e6e5333a80d18",
+    "name": "Genevieve",
+    "look": "Genevieve Office 3",
+    "speaker": "female",
+    "heygenId": "fb67f5741e454f10ae6cde3a982cc048",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "genevieve-2",
+    "groupId": "560a2f08876b4164936e6e5333a80d18",
+    "name": "Genevieve",
+    "look": "Genevieve Livingroom 4",
+    "speaker": "female",
+    "heygenId": "e69f49efd14a43ae81d2fa12e3badee7",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "genevieve-3",
+    "groupId": "560a2f08876b4164936e6e5333a80d18",
+    "name": "Genevieve",
+    "look": "Genevieve Kitchen 3",
+    "speaker": "female",
+    "heygenId": "e59edf57b4124bb3ad75a18e9cc1da3a",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "genevieve-4",
+    "groupId": "560a2f08876b4164936e6e5333a80d18",
+    "name": "Genevieve",
+    "look": "Genevieve Office 6",
+    "speaker": "female",
+    "heygenId": "d97767fb1c2040e38fc5938e83614a20",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "elodie-1",
+    "groupId": "d7aade4403ed4599a925de19cd4508ac",
+    "name": "Elodie",
+    "look": "Elodie Kitchen 9",
+    "speaker": "female",
+    "heygenId": "f9ab6dbb0b3942c8b0c655442911de7b",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "elodie-2",
+    "groupId": "d7aade4403ed4599a925de19cd4508ac",
+    "name": "Elodie",
+    "look": "Elodie Kitchen 5",
+    "speaker": "female",
+    "heygenId": "ed9983157de04971ac7503c0d687b970",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "elodie-3",
+    "groupId": "d7aade4403ed4599a925de19cd4508ac",
+    "name": "Elodie",
+    "look": "Elodie Livingroom 7",
+    "speaker": "female",
+    "heygenId": "ec86c76685c74e0fbfde4aa889302e27",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "elodie-4",
+    "groupId": "d7aade4403ed4599a925de19cd4508ac",
+    "name": "Elodie",
+    "look": "Elodie Livingroom 5",
+    "speaker": "female",
+    "heygenId": "e79a4e44f087494685809dc03254c9ae",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "aya-1",
+    "groupId": "885ce199fff14eb8ba5f7821918fe393",
+    "name": "Aya",
+    "look": "Aya Kitchen 6",
+    "speaker": "female",
+    "heygenId": "f810f5eb60b34149ab265b0fdbd63951",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "aya-2",
+    "groupId": "885ce199fff14eb8ba5f7821918fe393",
+    "name": "Aya",
+    "look": "Aya Kitchen 4",
+    "speaker": "female",
+    "heygenId": "f7abd02603c5420dae58cac110606872",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "aya-3",
+    "groupId": "885ce199fff14eb8ba5f7821918fe393",
+    "name": "Aya",
+    "look": "Aya Livingroom 6",
+    "speaker": "female",
+    "heygenId": "f721ea58476b4a7e82bc07559dfe6f61",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "aya-4",
+    "groupId": "885ce199fff14eb8ba5f7821918fe393",
+    "name": "Aya",
+    "look": "Aya Kitchen 5",
+    "speaker": "female",
+    "heygenId": "ec2756e439d342f3a4f796e6d3a8a096",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "sigrid-1",
+    "groupId": "a868814bb02c4187b5cd6fece24a9d46",
+    "name": "Sigrid",
+    "look": "Sigrid Office 4",
+    "speaker": "female",
+    "heygenId": "e6222008b4f541aeb78d2519306d4937",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "sigrid-2",
+    "groupId": "a868814bb02c4187b5cd6fece24a9d46",
+    "name": "Sigrid",
+    "look": "Sigrid Kitchen 1",
+    "speaker": "female",
+    "heygenId": "dccf1544b6d9481381eabd98673ea934",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "sigrid-3",
+    "groupId": "a868814bb02c4187b5cd6fece24a9d46",
+    "name": "Sigrid",
+    "look": "Sigrid Livingroom 2",
+    "speaker": "female",
+    "heygenId": "d8e494ac87c74b568c99e774cde8e563",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "sigrid-4",
+    "groupId": "a868814bb02c4187b5cd6fece24a9d46",
+    "name": "Sigrid",
+    "look": "Sigrid Office 7",
+    "speaker": "female",
+    "heygenId": "a17e1742ba9a46c4a4bc4eb52118f24e",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "katharina-1",
+    "groupId": "34d94231a241424a964cb9fbda771f79",
+    "name": "Katharina",
+    "look": "Katharina Office 6",
+    "speaker": "female",
+    "heygenId": "eafe3f40677a41b4a17b2f3c4cebf761",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "katharina-2",
+    "groupId": "34d94231a241424a964cb9fbda771f79",
+    "name": "Katharina",
+    "look": "Katharina Office 11",
+    "speaker": "female",
+    "heygenId": "e46b0a0fe8494afc93fbf3171c1187ac",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "katharina-3",
+    "groupId": "34d94231a241424a964cb9fbda771f79",
+    "name": "Katharina",
+    "look": "Katharina Livingroom 6",
+    "speaker": "female",
+    "heygenId": "d6edb042fd1f4c81a35b9a06426ffbb8",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "katharina-4",
+    "groupId": "34d94231a241424a964cb9fbda771f79",
+    "name": "Katharina",
+    "look": "Katharina Kitchen 5",
+    "speaker": "female",
+    "heygenId": "c4f6aa1452d84ed98b6e07662ebf42f8",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beatriz-1",
+    "groupId": "bb87f79778184501a7ae1b50bcce4dd2",
+    "name": "Beatriz",
+    "look": "Beatriz Office 4",
+    "speaker": "female",
+    "heygenId": "f4f08ac0a74145b08c19c1a2de7e0e1a",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beatriz-2",
+    "groupId": "bb87f79778184501a7ae1b50bcce4dd2",
+    "name": "Beatriz",
+    "look": "Beatriz Office 18",
+    "speaker": "female",
+    "heygenId": "f4b00a1bac1c43c2a775329b4c444a7d",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beatriz-3",
+    "groupId": "bb87f79778184501a7ae1b50bcce4dd2",
+    "name": "Beatriz",
+    "look": "Beatriz Office 16",
+    "speaker": "female",
+    "heygenId": "e9ae52f93c5744ef869f507494a21bcf",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beatriz-4",
+    "groupId": "bb87f79778184501a7ae1b50bcce4dd2",
+    "name": "Beatriz",
+    "look": "Beatriz Office 19",
+    "speaker": "female",
+    "heygenId": "e58bc6df4a8f4f70877a7372e022d7d7",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "ailsa-1",
+    "groupId": "4bfc39d322bf45ffa80908cb0576c245",
+    "name": "Ailsa",
+    "look": "Ailsa Office 14",
+    "speaker": "female",
+    "heygenId": "f9fc2a5351464ed6a0fc4e5578379fc6",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "ailsa-2",
+    "groupId": "4bfc39d322bf45ffa80908cb0576c245",
+    "name": "Ailsa",
+    "look": "Ailsa Office 7",
+    "speaker": "female",
+    "heygenId": "f3adabb154144c2088f2377a8a19f364",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "ailsa-3",
+    "groupId": "4bfc39d322bf45ffa80908cb0576c245",
+    "name": "Ailsa",
+    "look": "Ailsa Office 2",
+    "speaker": "female",
+    "heygenId": "f1b5085b79b44b4788d7c3fa4ab40a92",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "ailsa-4",
+    "groupId": "4bfc39d322bf45ffa80908cb0576c245",
+    "name": "Ailsa",
+    "look": "Ailsa Office 5",
+    "speaker": "female",
+    "heygenId": "ef0d6d46c4d84608885d1f86dd908187",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "clement-1",
+    "groupId": "a0af6c6f89564f0e9b8c510787f1056a",
+    "name": "Clement",
+    "look": "Clement L1 Side",
+    "speaker": "male",
+    "heygenId": "fcc5f5ec957d429f96c2a4146cc49086",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "clement-2",
+    "groupId": "a0af6c6f89564f0e9b8c510787f1056a",
+    "name": "Clement",
+    "look": "Clement L9 Front",
+    "speaker": "male",
+    "heygenId": "d7bc1f10201846d7948155698e289d37",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "clement-3",
+    "groupId": "a0af6c6f89564f0e9b8c510787f1056a",
+    "name": "Clement",
+    "look": "Clement L4 Front",
+    "speaker": "male",
+    "heygenId": "d00221c6a0e94c2d92da711b8179cdbc",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "clement-4",
+    "groupId": "a0af6c6f89564f0e9b8c510787f1056a",
+    "name": "Clement",
+    "look": "Clement L5 Side",
+    "speaker": "male",
+    "heygenId": "c8e33c6f91b441e8a121ed9127702b23",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fares-1",
+    "groupId": "039b13f2214541a991fd7919ddd34d77",
+    "name": "Fares",
+    "look": "Fares",
+    "speaker": "male",
+    "heygenId": "efe0e6fe3bd148f9829d31f675f0594f",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fares-2",
+    "groupId": "039b13f2214541a991fd7919ddd34d77",
+    "name": "Fares",
+    "look": "Fares L4 Side",
+    "speaker": "male",
+    "heygenId": "dc78e9eb67ca428587da7d4d55bc8654",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fares-3",
+    "groupId": "039b13f2214541a991fd7919ddd34d77",
+    "name": "Fares",
+    "look": "Fares L2 Front",
+    "speaker": "male",
+    "heygenId": "ce253ff350dd41bf9176edec2731ffdf",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fares-4",
+    "groupId": "039b13f2214541a991fd7919ddd34d77",
+    "name": "Fares",
+    "look": "Fares L3 Front",
+    "speaker": "male",
+    "heygenId": "cbe19bad4938435e8ce5c87667e7ba23",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dante-1",
+    "groupId": "ac9b5d2334c44d219e6ccf4dc07edcc1",
+    "name": "Dante",
+    "look": "Dante Office 2",
+    "speaker": "male",
+    "heygenId": "ee25a2363ef941a1b5b0f7b1172e57d1",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dante-2",
+    "groupId": "ac9b5d2334c44d219e6ccf4dc07edcc1",
+    "name": "Dante",
+    "look": "Dante Office 10",
+    "speaker": "male",
+    "heygenId": "ebe3a1fa779a47cebd57c4a9c8f889c7",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dante-3",
+    "groupId": "ac9b5d2334c44d219e6ccf4dc07edcc1",
+    "name": "Dante",
+    "look": "Dante Office 3",
+    "speaker": "male",
+    "heygenId": "e76c0b3918a14866aa95e01abd339204",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dante-4",
+    "groupId": "ac9b5d2334c44d219e6ccf4dc07edcc1",
+    "name": "Dante",
+    "look": "Dante Living Room 3",
+    "speaker": "male",
+    "heygenId": "dca99d2929004914a5c8c9eb9c4fab20",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brody-1",
+    "groupId": "469ba809c9f6441ba74a580058d41c4b",
+    "name": "Brody",
+    "look": "Brody Living Room 2",
+    "speaker": "male",
+    "heygenId": "fc9616fbb71742f7b93d2199ea1efdb2",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brody-2",
+    "groupId": "469ba809c9f6441ba74a580058d41c4b",
+    "name": "Brody",
+    "look": "Brody Living Room 8",
+    "speaker": "male",
+    "heygenId": "f95a106c3b7e4ef3a1fd2ca1e067992f",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brody-3",
+    "groupId": "469ba809c9f6441ba74a580058d41c4b",
+    "name": "Brody",
+    "look": "Brody Kitchen 1",
+    "speaker": "male",
+    "heygenId": "efd50b3ef1cc4bd7bcbbc1c5121bafa9",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "brody-4",
+    "groupId": "469ba809c9f6441ba74a580058d41c4b",
+    "name": "Brody",
+    "look": "Brody Living Room 4",
+    "speaker": "male",
+    "heygenId": "ecbaccecf98140399b29bb2e4ad8536a",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "hayes-1",
+    "groupId": "70cba10e19154a32a6957b68b5cc2c12",
+    "name": "Hayes",
+    "look": "Hayes Office 11",
+    "speaker": "male",
+    "heygenId": "fd2ba4435c6648f3b2e83657e3b41add",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "hayes-2",
+    "groupId": "70cba10e19154a32a6957b68b5cc2c12",
+    "name": "Hayes",
+    "look": "Hayes Kitchen 10",
+    "speaker": "male",
+    "heygenId": "ee12d2e719904cc2a803e7a03719d1b0",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "hayes-3",
+    "groupId": "70cba10e19154a32a6957b68b5cc2c12",
+    "name": "Hayes",
+    "look": "Hayes Living Room 4",
+    "speaker": "male",
+    "heygenId": "ead65e54ce0147c983083e9f4229182d",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "hayes-4",
+    "groupId": "70cba10e19154a32a6957b68b5cc2c12",
+    "name": "Hayes",
+    "look": "Hayes Kitchen 3",
+    "speaker": "male",
+    "heygenId": "e79bcc93e11f48ad963f8b5ffecce13d",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "lasse-1",
+    "groupId": "46782f6d3de64ed98cec7f47d3d21ae7",
+    "name": "Lasse",
+    "look": "Lasse Living Room 1",
+    "speaker": "male",
+    "heygenId": "ead8c0d26b9342d4ac2db35ab5e80d36",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "lasse-2",
+    "groupId": "46782f6d3de64ed98cec7f47d3d21ae7",
+    "name": "Lasse",
+    "look": "Lasse Office 3",
+    "speaker": "male",
+    "heygenId": "de9f36c26bd841c891489a0c9d6174de",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "lasse-3",
+    "groupId": "46782f6d3de64ed98cec7f47d3d21ae7",
+    "name": "Lasse",
+    "look": "Lasse Office 11",
+    "speaker": "male",
+    "heygenId": "ddb1a86885b445cf8ca6f28a20775ead",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "lasse-4",
+    "groupId": "46782f6d3de64ed98cec7f47d3d21ae7",
+    "name": "Lasse",
+    "look": "Lasse Office 7",
+    "speaker": "male",
+    "heygenId": "dd70870ee4b04f5eba2e4165c3ceafe4",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "julian-1",
+    "groupId": "6f16c68241434564a7969255114201d1",
+    "name": "Julian",
+    "look": "Julian Office 8",
+    "speaker": "male",
+    "heygenId": "f4e5f4a0d27646ccbe60416c0167d2d7",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "julian-2",
+    "groupId": "6f16c68241434564a7969255114201d1",
+    "name": "Julian",
+    "look": "Julian Kitchen 4",
+    "speaker": "male",
+    "heygenId": "ed9f68d7a9154979936997e5fe271f6d",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "julian-3",
+    "groupId": "6f16c68241434564a7969255114201d1",
+    "name": "Julian",
+    "look": "Julian Office 17",
+    "speaker": "male",
+    "heygenId": "e68df62a9a8145c8a3bb9760728246df",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "julian-4",
+    "groupId": "6f16c68241434564a7969255114201d1",
+    "name": "Julian",
+    "look": "Julian Office 9",
+    "speaker": "male",
+    "heygenId": "db4b08313ac8468799627a7fcb7f0bbe",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fintan-1",
+    "groupId": "b39648887c884a388f17602ea6dffc9c",
+    "name": "Fintan",
+    "look": "Fintan Office 9",
+    "speaker": "male",
+    "heygenId": "ff927944009b4e0c964970f0fb17f7da",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fintan-2",
+    "groupId": "b39648887c884a388f17602ea6dffc9c",
+    "name": "Fintan",
+    "look": "Fintan Living Room 5",
+    "speaker": "male",
+    "heygenId": "e7bbed8bcd9a42a1a109ec31e77d4c08",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fintan-3",
+    "groupId": "b39648887c884a388f17602ea6dffc9c",
+    "name": "Fintan",
+    "look": "Fintan Office 1",
+    "speaker": "male",
+    "heygenId": "e38977993b004946ba3b284070402123",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "fintan-4",
+    "groupId": "b39648887c884a388f17602ea6dffc9c",
+    "name": "Fintan",
+    "look": "Fintan Living Room 1",
+    "speaker": "male",
+    "heygenId": "e06cfd9cc9954c5d941e8a9a0a8f1008",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beckett-1",
+    "groupId": "d840b143c9c64426931d93ab06b945c2",
+    "name": "Beckett",
+    "look": "Beckett Office 4",
+    "speaker": "male",
+    "heygenId": "e84cbd4f6d0c4860888e436240721f93",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beckett-2",
+    "groupId": "d840b143c9c64426931d93ab06b945c2",
+    "name": "Beckett",
+    "look": "Beckett Living Room 3",
+    "speaker": "male",
+    "heygenId": "bbf47ea2977d47ad9cc15d8211f917b5",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beckett-3",
+    "groupId": "d840b143c9c64426931d93ab06b945c2",
+    "name": "Beckett",
+    "look": "Beckett Office 11",
+    "speaker": "male",
+    "heygenId": "a71230b1913c4319ab38c6a0c8e1f0b8",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "beckett-4",
+    "groupId": "d840b143c9c64426931d93ab06b945c2",
+    "name": "Beckett",
+    "look": "Beckett Office 10",
+    "speaker": "male",
+    "heygenId": "a6aa177113934499b657eba938dcc2a9",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "kenji-1",
+    "groupId": "74b11a3a81394afa81cd96ed1580d031",
+    "name": "Kenji",
+    "look": "Kenji Office 10",
+    "speaker": "male",
+    "heygenId": "eda08029feeb49e6838630256823a23a",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "kenji-2",
+    "groupId": "74b11a3a81394afa81cd96ed1580d031",
+    "name": "Kenji",
+    "look": "Kenji Office 16",
+    "speaker": "male",
+    "heygenId": "dc7f729f116a4ab8997105c97a7d1848",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "kenji-3",
+    "groupId": "74b11a3a81394afa81cd96ed1580d031",
+    "name": "Kenji",
+    "look": "Kenji Office 13",
+    "speaker": "male",
+    "heygenId": "d374d1fb70364f8f8b29ab48b30d928e",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "kenji-4",
+    "groupId": "74b11a3a81394afa81cd96ed1580d031",
+    "name": "Kenji",
+    "look": "Kenji Livingroom 6",
+    "speaker": "male",
+    "heygenId": "d0bce169e7da43b3b4e12a77be8857dc",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dashiell-1",
+    "groupId": "ab78e868a0d945ed8a5aba6502189d09",
+    "name": "Dashiell",
+    "look": "Dashiell Office 10",
+    "speaker": "male",
+    "heygenId": "fc8551405146410b9a9d8e81d98d05a2",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dashiell-2",
+    "groupId": "ab78e868a0d945ed8a5aba6502189d09",
+    "name": "Dashiell",
+    "look": "Dashiell Kitchen 1",
+    "speaker": "male",
+    "heygenId": "fa42cfe329e4400f97e21fe135d4be62",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dashiell-3",
+    "groupId": "ab78e868a0d945ed8a5aba6502189d09",
+    "name": "Dashiell",
+    "look": "Dashiell Kitchen 7",
+    "speaker": "male",
+    "heygenId": "f61f0ced4f8c4440814d2e4b782e677c",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "dashiell-4",
+    "groupId": "ab78e868a0d945ed8a5aba6502189d09",
+    "name": "Dashiell",
+    "look": "Dashiell Office 7",
+    "speaker": "male",
+    "heygenId": "f59cc9c022094549a49f09b33159c4eb",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "cassian-1",
+    "groupId": "f6a7805e007a42c6a6aa0fc210c1715e",
+    "name": "Cassian",
+    "look": "Cassian Office 18",
+    "speaker": "male",
+    "heygenId": "ee560bf1ce364645bbcf06b5599bd438",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "cassian-2",
+    "groupId": "f6a7805e007a42c6a6aa0fc210c1715e",
+    "name": "Cassian",
+    "look": "Cassian Office 4",
+    "speaker": "male",
+    "heygenId": "ea5eedae45a24e9f9143ca1f4d8d4295",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "cassian-3",
+    "groupId": "f6a7805e007a42c6a6aa0fc210c1715e",
+    "name": "Cassian",
+    "look": "Cassian Office 16",
+    "speaker": "male",
+    "heygenId": "e384d540faf94baa98808a05b7cde740",
+    "avatarType": "photo_avatar"
+  },
+  {
+    "id": "cassian-4",
+    "groupId": "f6a7805e007a42c6a6aa0fc210c1715e",
+    "name": "Cassian",
+    "look": "Cassian Office 8",
+    "speaker": "male",
+    "heygenId": "daaad8a5f1d94d26a5b49c5d816fbf47",
+    "avatarType": "photo_avatar"
+  }
+]

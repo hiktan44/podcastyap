@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { parseDialogTurns } from '@/services/gemini-tts'
-import { maxVideoScriptLength, videoAvatars, type VideoJobStatus } from '@/lib/video-avatars'
+import { maxVideoScriptLength, type VideoJobStatus } from '@/lib/video-avatars'
 import { fetchWithTimeout } from '@/server/guard'
+import { resolveAvatarChoice } from '@/server/heygen-catalog'
 
 const TURKISH_VOICES = {
   male: '597ff05c536d460c83c8bee885d6f0ad',
@@ -32,8 +33,8 @@ export function parseVideoRequest(body: unknown) {
     throw new VideoPodcastError('Senaryo en fazla 15.000 karakter olabilir.', 400)
   }
 
-  const male = videoAvatars.find((avatar) => avatar.id === maleAvatar && avatar.speaker === 'male')
-  const female = videoAvatars.find((avatar) => avatar.id === femaleAvatar && avatar.speaker === 'female')
+  const male = resolveAvatarChoice(maleAvatar, 'male')
+  const female = resolveAvatarChoice(femaleAvatar, 'female')
   if (!male || !female) {
     throw new VideoPodcastError('İki sunucu için de bir görünüm seçin.', 400)
   }
@@ -57,7 +58,7 @@ export function parseVideoRequest(body: unknown) {
       input: {
         type: 'avatar',
         avatar_id: speaker === 'male' ? male.heygenId : female.heygenId,
-        engine: { type: 'heygen-avatar-6-turbo' },
+        engine: { type: speaker === 'male' ? male.engine : female.engine },
         script: text,
         voice_id: TURKISH_VOICES[speaker],
         voice_settings: { engine_settings: { engine_type: 'heygen_voice', model: 'heygen-voice-1' } },

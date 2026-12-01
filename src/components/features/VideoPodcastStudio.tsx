@@ -1,12 +1,12 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
-import { Check, LoaderCircle, Video } from 'lucide-react'
+import { LoaderCircle, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { usePodcastContext } from '@/context/PodcastContext'
-import { maxVideoScriptLength, videoAvatars, type VideoJob, type VideoSpeaker } from '@/lib/video-avatars'
+import { maxVideoScriptLength, videoAvatars, type VideoJob } from '@/lib/video-avatars'
 import { loginHref, useSession } from '@/services/auth-client'
+import VideoAvatarCatalog, { type AvatarSelection } from './VideoAvatarCatalog'
 
 interface VideoRequest {
   requestId: string
@@ -14,49 +14,15 @@ interface VideoRequest {
   script: string
   maleAvatar: string
   femaleAvatar: string
+  femaleGroup?: string
+  maleGroup?: string
+  femaleLook?: string
+  maleLook?: string
 }
 
-function AvatarPicker({ speaker, value, onChange }: {
-  speaker: VideoSpeaker
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <fieldset className="min-w-0 space-y-3">
-      <legend className="text-lg font-semibold">{speaker === 'female' ? 'Kadın sunucu' : 'Erkek sunucu'}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2 xl:grid-cols-4">
-        {videoAvatars.filter((avatar) => avatar.speaker === speaker).map((avatar) => (
-          <label key={avatar.id} className="relative cursor-pointer">
-            <input
-              type="radio"
-              className="peer sr-only"
-              name={speaker}
-              value={avatar.id}
-              checked={value === avatar.id}
-              onChange={() => onChange(avatar.id)}
-            />
-            <span className="block overflow-hidden rounded-lg border border-border bg-secondary peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary">
-              <Image
-                src={`/video-avatars/${avatar.id}.webp`}
-                alt=""
-                width={480}
-                height={270}
-                sizes="(max-width: 640px) 30vw, 155px"
-                className="aspect-video w-full object-cover"
-              />
-              <span className="block px-2 py-2">
-                <span className="block text-sm font-semibold">{avatar.name}</span>
-                <span className="block text-xs text-gray-300">{avatar.look}</span>
-              </span>
-            </span>
-            {value === avatar.id && (
-              <Check size={18} aria-hidden="true" className="absolute right-1.5 top-1.5 rounded-full bg-primary p-0.5 text-black" />
-            )}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
+function initialAvatar(value: string, groupId?: string, lookId?: string): AvatarSelection {
+  const local = videoAvatars.find((avatar) => avatar.id === value)
+  return { value, groupId: groupId ?? local?.groupId ?? '', lookId: lookId ?? local?.heygenId }
 }
 
 async function readProject(id?: string) {
@@ -71,8 +37,8 @@ export default function VideoPodcastStudio() {
   const session = useSession()
   const [title, setTitle] = useState('')
   const [script, setScript] = useState(state.podcastText ?? '')
-  const [femaleAvatar, setFemaleAvatar] = useState('tess')
-  const [maleAvatar, setMaleAvatar] = useState('sawyer')
+  const [female, setFemale] = useState<AvatarSelection>(() => initialAvatar('tess'))
+  const [male, setMale] = useState<AvatarSelection>(() => initialAvatar('sawyer'))
   const [available, setAvailable] = useState<boolean | null>(null)
   const [job, setJob] = useState<VideoJob | null>(null)
   const [pending, setPending] = useState<VideoRequest | null>(null)
@@ -99,8 +65,8 @@ export default function VideoPodcastStudio() {
               setPending(draft)
               setTitle(draft.title)
               setScript(draft.script)
-              setFemaleAvatar(draft.femaleAvatar)
-              setMaleAvatar(draft.maleAvatar)
+              setFemale(initialAvatar(draft.femaleAvatar, draft.femaleGroup, draft.femaleLook))
+              setMale(initialAvatar(draft.maleAvatar, draft.maleGroup, draft.maleLook))
             }
           }
         }
@@ -141,8 +107,13 @@ export default function VideoPodcastStudio() {
 
   async function renderVideo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || !storageKey || !available || videoStatus === 'processing') return
-    const request = pending ?? { requestId: crypto.randomUUID(), title, script, femaleAvatar, maleAvatar }
+    if (busy || !storageKey || !available || !female.value || !male.value || videoStatus === 'processing') return
+    const request = pending ?? {
+      requestId: crypto.randomUUID(), title, script,
+      femaleAvatar: female.value, maleAvatar: male.value,
+      femaleGroup: female.groupId, maleGroup: male.groupId,
+      femaleLook: female.lookId, maleLook: male.lookId,
+    }
     setBusy(true)
     setError('')
     setPending(request)
@@ -175,8 +146,7 @@ export default function VideoPodcastStudio() {
     <div className="space-y-6">
       <form onSubmit={renderVideo} className="space-y-5 rounded-xl border border-border bg-secondary/50 p-4 sm:p-6">
         <fieldset disabled={busy || Boolean(pending) || videoStatus === 'processing'} className="grid min-w-0 gap-6 lg:grid-cols-2">
-          <AvatarPicker speaker="female" value={femaleAvatar} onChange={setFemaleAvatar} />
-          <AvatarPicker speaker="male" value={maleAvatar} onChange={setMaleAvatar} />
+          <VideoAvatarCatalog female={female} male={male} selectFemale={setFemale} selectMale={setMale} />
           <label className="block lg:col-span-2">
             <span className="mb-2 block font-semibold">Bölüm başlığı</span>
             <input
@@ -208,7 +178,7 @@ export default function VideoPodcastStudio() {
           ) : !session.loading && !session.user ? (
             <Link href={loginHref('/video-podcast')} className="primary-btn">Video hazırlamak için giriş yap</Link>
           ) : (
-            <button type="submit" disabled={busy || !available || videoStatus === 'processing'} className="primary-btn gap-2 disabled:opacity-50">
+            <button type="submit" disabled={busy || !available || !female.value || !male.value || videoStatus === 'processing'} className="primary-btn gap-2 disabled:opacity-50">
               {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
               {busy ? 'HeyGen’e gönderiliyor…' : pending ? 'Aynı isteği tekrar kontrol et' : 'Video oluştur'}
             </button>
