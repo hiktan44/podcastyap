@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
 );
 CREATE INDEX IF NOT EXISTS auth_tokens_user_idx ON auth_tokens (user_id, purpose);
 
+`;
+
+const VIDEO_SCHEMA = `
 CREATE TABLE IF NOT EXISTS video_podcast_jobs (
   id            uuid PRIMARY KEY,
   owner_id      text NOT NULL,
@@ -43,49 +46,69 @@ CREATE TABLE IF NOT EXISTS video_podcast_jobs (
 CREATE INDEX IF NOT EXISTS video_podcast_jobs_owner_idx ON video_podcast_jobs (owner_id, created_at DESC);
 `;
 
-let pool: Pool | null = null;
-let schemaReady: Promise<void> | null = null;
+type DatabaseScope = 'accounts' | 'video'
+interface Connection {
+  pool: Pool;
+  schemaReady?: Promise<void>;
+}
+
+const connections: Partial<Record<DatabaseScope, Connection>> = {};
 
 export function isDatabaseConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }
 
-function getPool(): Pool {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL tanımlı değil');
-  }
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: 5,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
-    });
-    pool.on('error', (error) => console.error('[db] boşta bağlantı hatası:', error.message));
-  }
-  return pool;
+export function isVideoDatabaseConfigured(): boolean {
+  return Boolean(databaseUrl('video'));
 }
 
-async function ensureSchema(): Promise<void> {
-  if (!schemaReady) {
-    schemaReady = getPool().query(SCHEMA).then(() => undefined).catch((error) => {
-      schemaReady = null;
-      throw error;
-    });
-  }
-  return schemaReady;
+function databaseUrl(scope: DatabaseScope): string | undefined {
+  return scope === 'video'
+    ? process.env.VIDEO_PODCAST_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim()
+    : process.env.DATABASE_URL;
 }
 
-export async function query<T extends QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
-  await ensureSchema();
-  const result = await getPool().query<T>(text, params);
-  return result.rows;
+function getConnection(scope: DatabaseScope): Connection {
+  const configured = connections[scope];
+  if (configured) return configured;
+  const connectionString = databaseUrl(scope);
+  if (!connectionString) throw new Error('Veritabanı bağlantısı tanımlı değil');
+  const pool = new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+  });
+  pool.on('error', (error) => console.error('[db] boşta bağlantı hatası:', error.name));
+  return connections[scope] = { pool };
+}
+
+async function readyPool(scope: DatabaseScope): Promise<Pool> {
+  const connection = getConnection(scope);
+  if (!connection.schemaReady) {
+    connection.schemaReady = connection.pool.query(scope === 'video' ? VIDEO_SCHEMA : SCHEMA)
+      .then(() => undefined).catch((error) => {
+        connection.schemaReady = undefined;
+        throw error;
+      });
+  }
+  await connection.schemaReady;
+  return connection.pool;
+}
+
+export async function query<T extends QueryResultRow>(
+  text: string,
+  params: unknown[] = [],
+  scope: DatabaseScope = 'accounts',
+): Promise<T[]> {
+  const pool = await readyPool(scope);
+  return (await pool.query<T>(text, params)).rows;
 }
 
 /** Birden çok sorguyu tek işlemde çalıştırır; hata olursa hepsi geri alınır. */
-export async function transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  await ensureSchema();
-  const client = await getPool().connect();
+export async function transaction<T>(fn: (client: PoolClient) => Promise<T>, scope: DatabaseScope = 'accounts'): Promise<T> {
+  const pool = await readyPool(scope);
+  const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const result = await fn(client);

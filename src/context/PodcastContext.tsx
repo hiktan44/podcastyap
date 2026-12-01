@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useState, ReactNode } from 'react'
+import type { PodcastAudioRun } from '@/lib/wav'
 
 export interface HostPersonality {
   gender: 'male' | 'female'
@@ -46,6 +47,8 @@ export interface PodcastState {
   aiModel: string
   podcastText?: string
   podcastAudioUrl?: string
+  podcastAudioRuns?: PodcastAudioRun[]
+  podcastAudioText?: string
 }
 
 interface PodcastContextType {
@@ -58,7 +61,7 @@ interface PodcastContextType {
   setContentSource: (contentSource: ContentSource) => void
   setAIModel: (modelId: string) => void
   setPodcastText: (text: string) => void
-  setPodcastAudioUrl: (url: string) => void
+  setPodcastAudioUrl: (url: string, runs?: PodcastAudioRun[]) => void
   resetState: () => void
 }
 
@@ -125,9 +128,9 @@ export function PodcastProvider({ children }: { children: ReactNode }) {
     setState(prev => ({ ...prev, podcastText }))
   }
 
-  const setPodcastAudioUrl = (podcastAudioUrl: string) => {
+  const setPodcastAudioUrl = (podcastAudioUrl: string, podcastAudioRuns?: PodcastAudioRun[]) => {
     console.log('Podcast ses URL\'i ayarlandı:', podcastAudioUrl);
-    setState(prev => ({ ...prev, podcastAudioUrl }))
+    setState(prev => ({ ...prev, podcastAudioUrl, podcastAudioRuns, podcastAudioText: prev.podcastText }))
   }
 
   const resetState = () => {

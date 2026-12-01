@@ -9,7 +9,7 @@ import {
   GEMINI_VOICES,
   isGeminiVoice,
 } from '@/lib/gemini-voices';
-import { concatWavs } from '@/lib/wav';
+import { concatWavs, parseWav, type PodcastAudioRun } from '@/lib/wav';
 import { splitTextIntoChunks } from './tts-client';
 
 /** Bir isteğe konan en fazla karakter (sunucu sınırı 2500; konuşma parçalarına pay bırakılır). */
@@ -100,7 +100,7 @@ export function chunkTurns(turns: DialogTurn[], maxChars = CHUNK_CHARS, maxTurns
   return chunks;
 }
 
-async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femaleVoice: string): Promise<Uint8Array> {
+async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femaleVoice: string): Promise<{ wav: Uint8Array; runs: PodcastAudioRun[] }> {
   const response = await fetch('/api/tts/speech', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -110,7 +110,10 @@ async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femal
     const data = await response.json().catch(() => ({}));
     throw new Error(data?.error || `Seslendirme hatası: ${response.status}`);
   }
-  return new Uint8Array(await response.arrayBuffer());
+  const wav = new Uint8Array(await response.arrayBuffer());
+  const header = response.headers.get('X-Podcast-Audio-Runs');
+  const runs: PodcastAudioRun[] = header ? JSON.parse(header) : [];
+  return { wav, runs };
 }
 
 /** Seçili ses Gemini sesi değilse (ör. eski seçim) varsayılan sese düşer. */
@@ -125,12 +128,12 @@ function resolveVoices(maleVoiceId: string, femaleVoiceId: string) {
  * Podcast senaryosunu Gemini ile seslendirir; tek WAV dosyasının blob URL'sini döner.
  * Bir parça başarısız olursa eksik podcast üretmek yerine hata fırlatır.
  */
-export async function generateGeminiPodcastAudio(
+export async function generateGeminiPodcastRecording(
   script: string,
   maleVoiceId: string,
   femaleVoiceId: string,
   onProgress?: (done: number, total: number) => void,
-): Promise<string> {
+): Promise<{ url: string; runs: PodcastAudioRun[] }> {
   const turns = parseDialogTurns(script);
   if (turns.length === 0) {
     throw new Error('Seslendirilecek metin bulunamadı');
@@ -138,7 +141,7 @@ export async function generateGeminiPodcastAudio(
   const { maleVoice, femaleVoice } = resolveVoices(maleVoiceId, femaleVoiceId);
   const chunks = chunkTurns(turns);
 
-  const results: Uint8Array[] = new Array(chunks.length);
+  const results: Awaited<ReturnType<typeof requestGeminiSpeech>>[] = new Array(chunks.length);
   let next = 0;
   let done = 0;
   onProgress?.(0, chunks.length);
@@ -152,8 +155,21 @@ export async function generateGeminiPodcastAudio(
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
 
-  const wav = concatWavs(results);
-  return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
+  const wav = concatWavs(results.map((result) => result.wav));
+  const runs = results.flatMap((result) => result.runs);
+  const verified = runs.every(({ speaker, bytes }) =>
+    (speaker === 'male' || speaker === 'female') && Number.isSafeInteger(bytes) && bytes > 0,
+  ) && runs.reduce((total, run) => total + run.bytes, 0) === parseWav(wav).data.length;
+  return { url: URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' })), runs: verified ? runs : [] };
+}
+
+export async function generateGeminiPodcastAudio(
+  script: string,
+  maleVoiceId: string,
+  femaleVoiceId: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<string> {
+  return (await generateGeminiPodcastRecording(script, maleVoiceId, femaleVoiceId, onProgress)).url;
 }
 
 const PREVIEW_TEXT: Record<Speaker, string> = {
@@ -165,6 +181,6 @@ const PREVIEW_TEXT: Record<Speaker, string> = {
 export async function generateGeminiVoicePreview(voiceId: string, speaker?: Speaker): Promise<string> {
   const voice = isGeminiVoice(voiceId) ? voiceId : DEFAULT_GEMINI_MALE_VOICE;
   const role = speaker ?? (GEMINI_VOICES.find((v) => v.id === voice)?.gender === 'Kadın' ? 'female' : 'male');
-  const wav = await requestGeminiSpeech([{ speaker: role, text: PREVIEW_TEXT[role] }], voice, voice);
+  const { wav } = await requestGeminiSpeech([{ speaker: role, text: PREVIEW_TEXT[role] }], voice, voice);
   return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
 }

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { isDatabaseConfigured, query, transaction } from '@/server/db'
+import { isVideoDatabaseConfigured, query, transaction } from '@/server/db'
 import { clientIp, envNumber, isSameOrigin, json, RateLimiter, rateLimitedResponse, readJsonBody, takeAll } from '@/server/guard'
 import { getSessionUser, isAuthConfigured } from '@/server/session'
 import { fetchHeyGenVideo, parseVideoRequest, submitHeyGenVideo, videoJobIdPattern, VideoPodcastError } from '@/server/video-podcast'
@@ -31,7 +31,7 @@ function jobView(row: JobRow, videoUrl?: string): VideoJob {
 }
 
 function serviceKey() {
-  return isDatabaseConfigured() && isAuthConfigured() ? process.env.HEYGEN_API_KEY?.trim() : undefined
+  return isVideoDatabaseConfigured() && isAuthConfigured() ? process.env.HEYGEN_API_KEY?.trim() : undefined
 }
 
 function handleError(error: unknown) {
@@ -73,7 +73,7 @@ async function claimJob(ownerId: string, input: ReturnType<typeof parseVideoRequ
       [input.requestId, ownerId, input.title, input.inputHash],
     )
     return job
-  })
+  }, 'video')
 }
 
 export async function POST(request: NextRequest) {
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
   try {
     const read = await readJsonBody(request, 64 * 1024)
     if (!read.ok) return read.response
-    const input = parseVideoRequest(read.body)
+    const input = parseVideoRequest(read.body, user.id)
     const job = await claimJob(user.id, input)
     if (job.status !== 'submitting') return response({ job: jobView(job) }, 202)
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       if (error instanceof VideoPodcastError && error.definitive) {
         await query(
           "UPDATE video_podcast_jobs SET status = 'failed' WHERE id = $1 AND owner_id = $2 AND status = 'submitting'",
-          [job.id, user.id],
+          [job.id, user.id], 'video',
         )
       }
       throw error
@@ -106,10 +106,10 @@ export async function POST(request: NextRequest) {
     const [updated] = await query<JobRow>(
       `UPDATE video_podcast_jobs SET provider_id = $3, status = 'processing'
        WHERE id = $1 AND owner_id = $2 AND status = 'submitting' RETURNING *`,
-      [job.id, user.id, providerId],
+      [job.id, user.id, providerId], 'video',
     )
     const [saved] = updated ? [updated] : await query<JobRow>(
-      'SELECT * FROM video_podcast_jobs WHERE id = $1 AND owner_id = $2', [job.id, user.id],
+      'SELECT * FROM video_podcast_jobs WHERE id = $1 AND owner_id = $2', [job.id, user.id], 'video',
     )
     return response({ job: jobView(saved) }, 202)
   } catch (error) {
@@ -127,8 +127,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const [job] = id
-      ? await query<JobRow>('SELECT * FROM video_podcast_jobs WHERE owner_id = $1 AND id = $2', [user.id, id])
-      : await query<JobRow>('SELECT * FROM video_podcast_jobs WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 1', [user.id])
+      ? await query<JobRow>('SELECT * FROM video_podcast_jobs WHERE owner_id = $1 AND id = $2', [user.id, id], 'video')
+      : await query<JobRow>('SELECT * FROM video_podcast_jobs WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 1', [user.id], 'video')
     if (!job) {
       return id ? response({ error: 'Video bulunamadı.' }, 404) : response({ available: true, job: null })
     }
@@ -137,7 +137,7 @@ export async function GET(request: NextRequest) {
     const result = await fetchHeyGenVideo(key, job.provider_id)
     if (result.status !== job.status && result.status !== 'processing') {
       await query('UPDATE video_podcast_jobs SET status = $3 WHERE id = $1 AND owner_id = $2 AND status = $4',
-        [job.id, user.id, result.status, job.status])
+        [job.id, user.id, result.status, job.status], 'video')
     }
     const status = result.status === 'processing' && job.status === 'completed' ? job.status : result.status
     return response({ available: true, job: jobView({ ...job, status }, result.videoUrl) })

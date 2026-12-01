@@ -137,15 +137,14 @@ export function takeAll(ip: string, limits: Array<[RateLimiter, number]>): boole
   return true;
 }
 
-type ReadJsonResult = { ok: true; body: unknown } | { ok: false; response: NextResponse };
+type BodyFailure = { ok: false; response: NextResponse };
+type ReadJsonResult = { ok: true; body: unknown } | BodyFailure;
+type ReadBytesResult = { ok: true; bytes: Uint8Array } | BodyFailure;
 
-/**
- * İstek gövdesini en fazla maxBytes bayt okuyarak JSON'a çevirir.
- * Content-Length yoksa veya yanlışsa da sınır akış okunurken uygulanır.
- */
-export async function readJsonBody(req: NextRequest, maxBytes: number): Promise<ReadJsonResult> {
-  const tooLarge = (): ReadJsonResult => ({ ok: false, response: json({ error: 'İstek çok büyük.' }, 413) });
-  const invalid = (): ReadJsonResult => ({ ok: false, response: json({ error: 'Geçersiz JSON.' }, 400) });
+/** Content-Length yanlış ya da eksik olsa da istek gövdesini belirtilen boyutta keser. */
+export async function readBytesBody(req: NextRequest, maxBytes: number): Promise<ReadBytesResult> {
+  const tooLarge = (): BodyFailure => ({ ok: false, response: json({ error: 'İstek çok büyük.' }, 413) });
+  const invalid = (): BodyFailure => ({ ok: false, response: json({ error: 'İstek gövdesi eksik.' }, 400) });
 
   if (Number(req.headers.get('content-length') ?? 0) > maxBytes) {
     return tooLarge();
@@ -175,8 +174,16 @@ export async function readJsonBody(req: NextRequest, maxBytes: number): Promise<
     offset += chunk.byteLength;
   }
 
+  return { ok: true, bytes };
+}
+
+export async function readJsonBody(req: NextRequest, maxBytes: number): Promise<ReadJsonResult> {
+  const invalid = (): BodyFailure => ({ ok: false, response: json({ error: 'Geçersiz JSON.' }, 400) });
+  if (!req.body) return invalid();
+  const result = await readBytesBody(req, maxBytes);
+  if (!result.ok) return result;
   try {
-    return { ok: true, body: JSON.parse(new TextDecoder().decode(bytes)) };
+    return { ok: true, body: JSON.parse(new TextDecoder().decode(result.bytes)) };
   } catch {
     return invalid();
   }

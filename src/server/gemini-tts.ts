@@ -3,7 +3,7 @@
 // Bu dosya yalnız src/app/api/tts/speech/route.ts tarafından import edilir.
 
 import { postGemini } from './gemini-http';
-import { concatWavs, GEMINI_PCM_FORMAT, isWav, pcmToWav } from '@/lib/wav';
+import { concatWavs, GEMINI_PCM_FORMAT, isWav, parseWav, pcmToWav, type PodcastAudioRun } from '@/lib/wav';
 
 if (typeof window !== 'undefined') {
   throw new Error('src/server/gemini-tts.ts yalnız sunucuda çalışır; istemci kodundan import etmeyin.');
@@ -38,7 +38,7 @@ const RUN_CONCURRENCY = 3;
  * aynı konuşmacı satırları tek konuşmacılı istekle, o konuşmacının sesiyle okunur ve sesler
  * sırayla birleştirilir. Tek konuşmacılı modda seçilen ses ölçümle doğrulandı.
  */
-export async function synthesizeGemini({ turns, maleVoice, femaleVoice }: GeminiSpeechInput): Promise<Uint8Array> {
+export async function synthesizeGemini({ turns, maleVoice, femaleVoice }: GeminiSpeechInput): Promise<{ wav: Uint8Array; runs: PodcastAudioRun[] }> {
   const runs: GeminiTurn[][] = [];
   for (const turn of turns) {
     const last = runs[runs.length - 1];
@@ -60,7 +60,10 @@ export async function synthesizeGemini({ turns, maleVoice, femaleVoice }: Gemini
   };
   await Promise.all(Array.from({ length: Math.min(RUN_CONCURRENCY, runs.length) }, worker));
 
-  return parts.length === 1 ? parts[0] : concatWavs(parts);
+  return {
+    wav: parts.length === 1 ? parts[0] : concatWavs(parts),
+    runs: parts.map((part, index) => ({ speaker: runs[index][0].speaker, bytes: parseWav(part).data.length })),
+  };
 }
 
 /** Metinleri tek bir sesle okutur; WAV döner. */

@@ -19,6 +19,7 @@ import {
   quotaRetryAfterSeconds,
 } from '@/server/gemini-http';
 import { GeminiTurn, synthesizeGemini } from '@/server/gemini-tts';
+import type { PodcastAudioRun } from '@/lib/wav';
 import { GEMINI_TTS_MAX_CHARS, GEMINI_TTS_MAX_TURNS, isGeminiVoice } from '@/lib/gemini-voices';
 
 // Metin parçasını seslendirip ikili ses döner: ElevenLabs/OpenAI için MP3, Gemini için WAV.
@@ -130,14 +131,16 @@ function isProviderConfigured(input: SpeechInput): boolean {
   }
 }
 
-async function synthesize(input: SpeechInput): Promise<{ audio: Uint8Array | ArrayBuffer; contentType: string }> {
+async function synthesize(input: SpeechInput): Promise<{ audio: Uint8Array | ArrayBuffer; contentType: string; runs?: PodcastAudioRun[] }> {
   switch (input.provider) {
     case 'elevenlabs':
       return { audio: await synthesizeElevenLabs(input), contentType: 'audio/mpeg' };
     case 'openai':
       return { audio: await synthesizeOpenAi(input), contentType: 'audio/mpeg' };
-    case 'gemini':
-      return { audio: await synthesizeGemini(input), contentType: 'audio/wav' };
+    case 'gemini': {
+      const { wav, runs } = await synthesizeGemini(input);
+      return { audio: wav, contentType: 'audio/wav', runs };
+    }
   }
 }
 
@@ -171,13 +174,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { audio, contentType } = await synthesize(input);
+    const { audio, contentType, runs } = await synthesize(input);
 
     return new NextResponse(audio as BodyInit, {
       status: 200,
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'no-store',
+        ...(runs && { 'X-Podcast-Audio-Runs': JSON.stringify(runs) }),
       },
     });
   } catch (error) {

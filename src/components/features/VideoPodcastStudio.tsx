@@ -6,12 +6,15 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import { maxVideoScriptLength, videoAvatars, type VideoJob } from '@/lib/video-avatars'
 import { loginHref, useSession } from '@/services/auth-client'
+import { splitPodcastRecording, type VideoAudioScene } from '@/lib/podcast-video-audio'
+import type { PodcastAudioRun } from '@/lib/wav'
 import VideoAvatarCatalog, { type AvatarSelection } from './VideoAvatarCatalog'
 
 interface VideoRequest {
   requestId: string
   title: string
   script: string
+  audioScenes?: VideoAudioScene[]
   maleAvatar: string
   femaleAvatar: string
   femaleGroup?: string
@@ -32,10 +35,48 @@ async function readProject(id?: string) {
   return data as { available: boolean; job: VideoJob | null }
 }
 
+async function prepareAudioScenes(url: string, runs: PodcastAudioRun[], onProgress: (value: string) => void) {
+  const recording = await fetch(url)
+  if (!recording.ok) throw new Error('Podcast kaydı açılamadı. Sonuç ekranından yeniden deneyin.')
+  const parts = splitPodcastRecording(new Uint8Array(await recording.arrayBuffer()), runs)
+  const scenes: VideoAudioScene[] = new Array(parts.length)
+  const controller = new AbortController()
+  let next = 0
+  let done = 0
+  async function upload() {
+    while (!controller.signal.aborted && next < parts.length) {
+      const index = next++
+      const { speaker, wav } = parts[index]
+      const response = await fetch('/api/video-podcast/audio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/wav' },
+        body: wav as BodyInit,
+        signal: controller.signal,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || typeof data.token !== 'string') {
+        throw new Error(data.error || 'Podcast sesi yüklenemedi.')
+      }
+      scenes[index] = { speaker, token: data.token }
+      onProgress(`Podcast sesi yükleniyor (${++done}/${parts.length})…`)
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: Math.min(3, parts.length) }, upload))
+    return scenes
+  } finally {
+    controller.abort()
+  }
+}
+
 export default function VideoPodcastStudio() {
   const { state } = usePodcastContext()
   const session = useSession()
-  const [title, setTitle] = useState('')
+  const fromResult = Boolean(state.podcastAudioUrl && state.podcastText && state.podcastAudioText === state.podcastText)
+  const recording = fromResult && state.podcastAudioUrl && state.podcastAudioRuns?.length
+    ? { url: state.podcastAudioUrl, runs: state.podcastAudioRuns }
+    : null
+  const [title, setTitle] = useState(() => fromResult ? 'Podcast bölümü' : '')
   const [script, setScript] = useState(state.podcastText ?? '')
   const [female, setFemale] = useState<AvatarSelection>(() => initialAvatar('tess'))
   const [male, setMale] = useState<AvatarSelection>(() => initialAvatar('sawyer'))
@@ -43,6 +84,7 @@ export default function VideoPodcastStudio() {
   const [job, setJob] = useState<VideoJob | null>(null)
   const [pending, setPending] = useState<VideoRequest | null>(null)
   const [busy, setBusy] = useState(false)
+  const [submitMessage, setSubmitMessage] = useState('')
   const [error, setError] = useState('')
   const storageKey = session.user ? `video-podcast:${session.user.id}` : null
 
@@ -108,17 +150,23 @@ export default function VideoPodcastStudio() {
   async function renderVideo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !storageKey || !available || !female.value || !male.value || videoStatus === 'processing') return
-    const request = pending ?? {
-      requestId: crypto.randomUUID(), title, script,
-      femaleAvatar: female.value, maleAvatar: male.value,
-      femaleGroup: female.groupId, maleGroup: male.groupId,
-      femaleLook: female.lookId, maleLook: male.lookId,
-    }
     setBusy(true)
     setError('')
-    setPending(request)
+    setSubmitMessage(recording && !pending ? 'Podcast sesi hazırlanıyor…' : 'Video HeyGen’e gönderiliyor…')
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(request))
+      let request = pending
+      if (!request) {
+        const audioScenes = recording ? await prepareAudioScenes(recording.url, recording.runs, setSubmitMessage) : undefined
+        request = {
+          requestId: crypto.randomUUID(), title, script: audioScenes ? '' : script, audioScenes,
+          femaleAvatar: female.value, maleAvatar: male.value,
+          femaleGroup: female.groupId, maleGroup: male.groupId,
+          femaleLook: female.lookId, maleLook: male.lookId,
+        }
+        setPending(request)
+        sessionStorage.setItem(storageKey, JSON.stringify(request))
+      }
+      setSubmitMessage('Video HeyGen’e gönderiliyor…')
       const response = await fetch('/api/video-podcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -138,6 +186,7 @@ export default function VideoPodcastStudio() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Video isteği gönderilemedi.')
     } finally {
+      setSubmitMessage('')
       setBusy(false)
     }
   }
@@ -155,22 +204,31 @@ export default function VideoPodcastStudio() {
               className="w-full rounded-lg border border-border bg-dark px-3 py-2 focus:border-primary focus:outline-none"
             />
           </label>
-          <label className="block lg:col-span-2">
-            <span className="mb-2 block font-semibold">Senaryo</span>
-            <textarea
-              required rows={8} maxLength={maxVideoScriptLength} value={script}
-              onChange={(event) => setScript(event.target.value)}
-              placeholder={'Erkek: Bu bölümde yeni nesil podcast stüdyolarını konuşuyoruz.\nKadın: Önce iki kişilik bir sohbette sesin rolüyle başlayalım.'}
-              aria-describedby="senaryo-yardim" className="w-full rounded-lg border border-border bg-dark p-3 focus:border-primary focus:outline-none"
-            />
-            <span id="senaryo-yardim" className="mt-1 block text-sm text-gray-300">
-              Her konuşma sırasını Erkek: veya Kadın: ile başlat. En fazla 50 konuşma sırası.
-              Video için senaryo Türkçe olarak yeniden seslendirilir.
-            </span>
-          </label>
+          {recording || pending?.audioScenes ? (
+            <div className="rounded-md border border-border bg-dark p-3 text-sm text-gray-300 lg:col-span-2">
+              <p className="mb-1 font-semibold text-foreground">Podcast kaydı videoda kullanılacak</p>
+              {recording && <audio src={recording.url} controls className="w-full" />}
+            </div>
+          ) : (
+            <label className="block lg:col-span-2">
+              <span className="mb-2 block font-semibold">Senaryo</span>
+              <textarea
+                required rows={8} maxLength={maxVideoScriptLength} value={script}
+                onChange={(event) => setScript(event.target.value)}
+                placeholder={'Erkek: Bu bölümde yeni nesil podcast stüdyolarını konuşuyoruz.\nKadın: Önce iki kişilik bir sohbette sesin rolüyle başlayalım.'}
+                aria-describedby="senaryo-yardim" className="w-full rounded-lg border border-border bg-dark p-3 focus:border-primary focus:outline-none"
+              />
+              <span id="senaryo-yardim" className="mt-1 block text-sm text-gray-300">
+                Her konuşma sırasını Erkek: veya Kadın: ile başlat. En fazla 50 konuşma sırası.
+                Video için senaryo Türkçe olarak yeniden seslendirilir.
+              </span>
+            </label>
+          )}
         </fieldset>
-        {!script && <Link href="/create-podcast" className="inline-block text-sm font-medium text-primary hover:underline">Bir yazı, web sayfası veya PDF’den senaryo hazırla</Link>}
-        <p className="text-sm text-gray-300">Yatay 16:9 · 1080p · Üretim için senaryo HeyGen’e gönderilir.</p>
+        {!script && !recording && !pending?.audioScenes && <Link href="/create-podcast" className="inline-block text-sm font-medium text-primary hover:underline">Bir yazı, web sayfası veya PDF’den senaryo hazırla</Link>}
+        <p className="text-sm text-gray-300">
+          Yatay 16:9 · 1080p · Üretim için {recording || pending?.audioScenes ? 'podcast ses kaydı' : 'senaryo'} HeyGen’e gönderilir.
+        </p>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
           {available === false ? (
@@ -180,7 +238,7 @@ export default function VideoPodcastStudio() {
           ) : (
             <button type="submit" disabled={busy || !available || !female.value || !male.value || videoStatus === 'processing'} className="primary-btn gap-2 disabled:opacity-50">
               {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
-              {busy ? 'HeyGen’e gönderiliyor…' : pending ? 'Aynı isteği tekrar kontrol et' : 'Video oluştur'}
+              {busy ? submitMessage : pending ? 'Aynı isteği tekrar kontrol et' : 'Video oluştur'}
             </button>
           )}
         </div>

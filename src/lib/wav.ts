@@ -1,5 +1,10 @@
 // WAV (RIFF, PCM) yardımcıları. Gizli bilgi içermez; hem sunucu hem istemci kullanır.
 
+export interface PodcastAudioRun {
+  speaker: 'male' | 'female';
+  bytes: number;
+}
+
 export interface PcmFormat {
   sampleRate: number;
   channels: number;

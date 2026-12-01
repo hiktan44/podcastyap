@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { 
@@ -11,77 +11,24 @@ import {
   CheckCircle, 
   ExternalLink,
   Home,
-  Loader
+  Loader,
+  Video
 } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
-import * as elevenlabsService from '@/services/elevenlabs'
 import { isGeminiTtsEnabled } from '@/services/gemini-tts'
 
 export default function ResultPage() {
   const router = useRouter()
   const { state, resetState } = usePodcastContext()
-  const [downloadFormat, setDownloadFormat] = useState<'mp3' | 'wav'>('mp3')
   const [processing, setProcessing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [statusMessage, setStatusMessage] = useState<string>('')
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const audioUrl = state.podcastAudioUrl
   const [error, setError] = useState<string | null>(null)
 
-  // Ses oluşturma fonksiyonu
-  const generateAudio = useCallback(async () => {
-    if (!state.podcastText) return;
-    
-    try {
-      setLoading(true)
-      setError(null)
-      
-      console.log('Podcast seslendirme başlatılıyor...')
-      console.log('Script uzunluğu:', state.podcastText?.length)
-      console.log('Erkek ses ID:', state.voices.maleVoiceId)
-      console.log('Kadın ses ID:', state.voices.femaleVoiceId)
-      
-      // API ile ses oluştur - doğrudan elevenlabs servisini kullan
-      const generatedAudioUrl = await elevenlabsService.generatePodcastAudio(
-        state.podcastText || '',
-        state.voices.maleVoiceId,
-        state.voices.femaleVoiceId,
-        state.voiceSettings
-      )
-      
-      if (!generatedAudioUrl || generatedAudioUrl === '/default-audio.mp3') {
-        throw new Error('Ses dosyası oluşturulamadı')
-      }
-      
-      console.log('Ses URL alındı:', generatedAudioUrl.substring(0, 30) + '...')
-      setAudioUrl(generatedAudioUrl)
-    } catch (error) {
-      console.error('Ses oluşturma hatası:', error)
-      setError(error instanceof Error ? error.message : 'Ses dosyası oluşturulamadı')
-      
-      // Mock ses URL'si kullan
-      setAudioUrl('/default-audio.mp3')
-    } finally {
-      setLoading(false)
-    }
-  }, [state.podcastText, state.voices, state.voiceSettings]);
-
   useEffect(() => {
-    // Audio URL yoksa script sayfasına yönlendir
-    if (!state.podcastAudioUrl) {
-      router.push('/create-podcast/script')
-    }
-  }, [state.podcastAudioUrl, router])
-
-  useEffect(() => {
-    // Podcast metni yoksa geri yönlendir
-    if (!state.podcastText) {
-      router.push('/create-podcast/script')
-      return
-    }
-    
-    generateAudio();
-  }, [state.podcastText, router, generateAudio])
+    if (!audioUrl || !state.podcastText) router.replace('/create-podcast/script')
+  }, [audioUrl, state.podcastText, router])
 
   const handleBackClick = () => {
     router.push('/create-podcast/script')
@@ -201,7 +148,7 @@ export default function ResultPage() {
   };
 
   // Görüntülenecek ses dosyası yoksa
-  if (!state.podcastAudioUrl && !audioUrl) {
+  if (!audioUrl || !state.podcastText) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
@@ -226,76 +173,30 @@ export default function ResultPage() {
       <div className="bg-secondary rounded-lg p-6 mb-8">
         <h2 className="text-xl font-medium mb-6">Podcast&apos;inizi dinleyin ve indirin</h2>
         
-        {/* Audio Player */}
-        <div className="mb-8">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
-              <p className="text-gray-300">Podcast seslendirilmesi oluşturuluyor...</p>
-              <p className="text-gray-400 text-sm mt-2">Bu işlem 30-60 saniye sürebilir</p>
-            </div>
-          ) : error ? (
-            <div className="bg-red-500/10 border border-red-500 rounded-lg p-6 text-center">
-              <h3 className="text-xl font-bold text-red-500 mb-2">Hata</h3>
-              <p className="text-gray-300">{error}</p>
-              <button 
-                onClick={generateAudio}
-                className="mt-4 primary-btn"
-              >
-                Yeniden Dene
-              </button>
-            </div>
-          ) : (
+        <div className="mb-8 space-y-4">
+          <audio src={audioUrl} controls className="w-full" />
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+          <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-primary/40 bg-dark p-4 sm:flex-row sm:items-center">
             <div>
-              <audio 
-                src={audioUrl || state.podcastAudioUrl || ''} 
-                controls 
-                className="w-full" 
-              />
-              
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <button
-                  onClick={handleDownload}
-                  className="primary-btn flex items-center gap-2"
-                  disabled={!audioUrl}
-                >
-                  <Download size={16} />
-                  <span>Podcast İndir</span>
-                </button>
-                <Link href="/video-podcast" className="rounded-md border border-border px-4 py-2 font-medium hover:border-primary">
-                  Bu senaryodan video yap
-                </Link>
-              </div>
+              <h3 className="font-semibold">Bu bölümü videoya dönüştür</h3>
+              <p className="text-sm text-gray-300">İki sunucunun avatarını ve pozunu seçerek videoyu hazırla.</p>
             </div>
-          )}
+            <Link href="/video-podcast" className="primary-btn shrink-0 gap-2">
+              <Video size={17} aria-hidden="true" />
+              Avatarları seç
+            </Link>
+          </div>
         </div>
-        
+
         {/* İndirme Seçenekleri */}
         <div className="p-4 bg-dark rounded-lg mb-8">
           <h3 className="text-lg font-medium mb-4">İndirme Seçenekleri</h3>
           
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <label className="text-sm text-gray-300">Format:</label>
-              <select 
-                value={downloadFormat}
-                onChange={(e) => setDownloadFormat(e.target.value as 'mp3' | 'wav')}
-                className="px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:outline-none focus:border-primary"
-              >
-                <option value="mp3">MP3</option>
-                <option value="wav">WAV</option>
-              </select>
-            </div>
-            
-            <button
-              onClick={handleDownload}
-              className="primary-btn flex items-center gap-2"
-            >
-              <Download size={16} />
-              <span>Podcast&apos;i İndir</span>
-            </button>
-          </div>
-          
+          <button onClick={handleDownload} className="primary-btn mb-5 gap-2">
+            <Download size={16} aria-hidden="true" />
+            Ses kaydını indir
+          </button>
+
           <div className="flex flex-wrap gap-3">
             <button
               onClick={handleViewScript}

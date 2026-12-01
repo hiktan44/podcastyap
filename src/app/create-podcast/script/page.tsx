@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileText, ArrowRight, ArrowLeft, Save, Mic, FileCheck, Volume2, Loader } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
-import { generatePodcast } from '@/services/api'
-import { isGeminiTtsEnabled } from '@/services/gemini-tts'
+import { generatePodcastAudio } from '@/services/elevenlabs'
+import { generateGeminiPodcastRecording, isGeminiTtsEnabled } from '@/services/gemini-tts'
 import GeminiVoicePicker from '@/components/features/GeminiVoicePicker'
 
 export default function ScriptPage() {
@@ -70,20 +70,17 @@ export default function ScriptPage() {
       setProgress(30)
       setStatusMessage('Ses dosyaları hazırlanıyor...')
       
-      // Podcast oluştur
-      const audioUrl = await generatePodcast(
-        script,
-        state.voices.maleVoiceId,
-        state.voices.femaleVoiceId,
-        state.voiceSettings
-      )
-      
-      setProgress(80)
-      setStatusMessage('Podcast tamamlanıyor...')
-      
-      // Audio URL'yi kaydet
-      setPodcastAudioUrl(audioUrl)
-      
+      const { maleVoiceId, femaleVoiceId } = state.voices
+      const recording = isGeminiTtsEnabled()
+        ? await generateGeminiPodcastRecording(script, maleVoiceId, femaleVoiceId, (finished, total) => {
+            if (total) setProgress(30 + Math.round(50 * finished / total))
+          })
+        : { url: await generatePodcastAudio(script, maleVoiceId, femaleVoiceId, state.voiceSettings), runs: [] }
+      if (!recording.url || recording.url === '/default-audio.mp3' || recording.url === '/demo-audio.mp3') {
+        throw new Error('Seslendirme tamamlanamadı.')
+      }
+      setPodcastAudioUrl(recording.url, recording.runs)
+
       setProgress(90)
       setStatusMessage('Podcast hazırlandı, yönlendiriliyor...')
       
