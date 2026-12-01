@@ -75,7 +75,7 @@ export function RundownDemo() {
   return (
     <div ref={rootRef} className="overflow-hidden rounded-lg border border-border bg-secondary">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
-        <div role="tablist" aria-label="Örnek kaynak" className="flex gap-1">
+        <div role="tablist" aria-label="Örnek kaynak" className="flex flex-wrap gap-1">
           {SAMPLES.map((s, i) => (
             <button
               key={s.id}

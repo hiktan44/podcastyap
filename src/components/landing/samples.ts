@@ -20,6 +20,18 @@ export interface Sample {
 
 export const SAMPLES: Sample[] = [
   {
+    id: 'urun',
+    label: 'Ürün tanıtımı',
+    kind: 'Ürün notu',
+    source: 'Örnek randevu aracı, müşterilerin uygun saati seçmesine ve randevudan önce hatırlatma almasına imkân veriyor.',
+    lines: [
+      { speaker: 'Murat', at: 0, text: 'Bir randevu için karşılıklı mesajlaşmak yerine müşteri uygun saati kendisi seçse nasıl olur?' },
+      { speaker: 'Elif', at: 7, text: 'Bu araç tam bunu yapıyor. Müşteri bağlantıyı açıyor, boş saatleri görüyor ve kendine uyanı seçiyor.' },
+      { speaker: 'Murat', at: 15, text: 'Peki randevu yaklaşınca tekrar yazmak gerekiyor mu?' },
+      { speaker: 'Elif', at: 20, text: 'Hatırlatmayı araç gönderiyor. Özellikle yoğun günlerde ekibin tek tek mesaj atmasına gerek kalmıyor.' },
+    ],
+  },
+  {
     id: 'haber',
     label: 'Haber',
     kind: 'Metin',

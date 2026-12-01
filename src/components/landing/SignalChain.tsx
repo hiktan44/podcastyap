@@ -1,5 +1,5 @@
 // "Nasıl çalışıyor?" bölümü: miksaj masasındaki bir kanal gibi soldan sağa akan üç aşama.
-// Numaralar gerçek bir sırayı anlatır: kaynak olmadan senaryo, senaryo olmadan ses olmaz.
+// Numaralar gerçek bir sırayı anlatır: kaynak, senaryo ve çıktı.
 
 const STAGES = [
   {
@@ -19,9 +19,9 @@ const STAGES = [
   {
     n: '03',
     port: 'Çıkış',
-    title: 'Sesleri seç, dinle',
-    body: 'İki sunucuya 30 hazır sesten birer ses verirsin; her konuşmacı kendi sesiyle okunur. Bitince dinler, dosyayı indirirsin.',
-    meta: 'Tarayıcıda dinle · WAV indir',
+    title: 'Sesli veya video podcast üret',
+    body: 'Sesli bölüm için iki ses seç. Video için aynı senaryoyu stüdyoya taşı, iki avatar ve pozlarını belirle. Konuşma sırasına göre kamera değişir.',
+    meta: 'Ses dosyası · 1080p MP4',
   },
 ] as const
 

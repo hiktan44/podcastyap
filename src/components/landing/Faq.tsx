@@ -19,6 +19,16 @@ const QUESTIONS: Array<{ q: string; a: React.ReactNode }> = [
     a: 'Evet, senaryo Türkçe yazılır ve Türkçe okunur. Seslerin karakterleri farklıdır; seçmeden önce her birinin kısa bir örneğini dinleyebilirsin.',
   },
   {
+    q: 'Ürün sayfamdan video podcast yapabilir miyim?',
+    a: (
+      <>
+        Evet. Ürün sayfanın adresini kaynak olarak ekle, oluşan senaryoyu düzenle ve “Bu senaryodan video yap” seçeneğiyle{' '}
+        <Link href="/video-podcast" className="text-primary underline underline-offset-2 hover:no-underline">video stüdyosunu</Link>
+        {' '}aç. İki avatarı ve pozlarını seçip yatay 1080p videoyu oluşturabilirsin.
+      </>
+    ),
+  },
+  {
     q: 'Neden giriş yapmam gerekiyor?',
     a: 'Senaryo ve ses üretimi ücretli işlem gücü kullanır; giriş, bu kaynağın kötüye kullanılmasını önler. Google hesabınla ya da e-postanla giriş yapabilirsin.',
   },

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { VideoPodcastPlayer } from './VideoPodcastPlayer'
 
-const youtubeId = 'fnQaUhKf0jU'
+export const VIDEO_PODCAST_EXAMPLE_ID = 'fnQaUhKf0jU'
 
 export function VideoPodcastDemo({ showAction = true }: { showAction?: boolean }) {
   return (
@@ -14,7 +14,7 @@ export function VideoPodcastDemo({ showAction = true }: { showAction?: boolean }
         </p>
         {showAction && <Link href="/video-podcast" className="primary-btn mt-2">Video podcast yap</Link>}
       </div>
-      <VideoPodcastPlayer youtubeId={youtubeId} />
+      <VideoPodcastPlayer youtubeId={VIDEO_PODCAST_EXAMPLE_ID} />
     </section>
   )
 }
