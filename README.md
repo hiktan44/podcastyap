@@ -42,3 +42,14 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 Gemini ile hazırlanmış podcast sonuç ekranından videoya geçildiğinde mevcut ses kaydı konuşma sırasına göre bölünür ve HeyGen Studio sahnelerinde kullanılır. Stüdyo doğrudan açılırsa HeyGen girilen senaryoyu Türkçe olarak seslendirir. Üretim kapalıyken örnek video ve avatar kataloğu kullanılabilir.
 
 Avatar kataloğu, başlangıçta HeyGen’in herkese açık avatar ve pozlarından bir seçki gösterir. Sunucudaki HeyGen anahtarı ve oturum anahtarı tanımlandığında herkese açık avatarlar ve pozları sayfalı olarak HeyGen’den alınır.
+
+## Bölümlerim ve bölüm içi anlamsal arama
+
+Sonuç ekranındaki **Bölümlerime kaydet** düğmesi bölümü (senaryo, zaman damgalı konuşmalar ve ses kaydı) kullanıcının hesabına kaydeder. `/bolumlerim` sayfasında “Hangi bölümde ne konuşuldu?” araması yapılır; sonuçlar bölüm adı, zaman damgası ve oynatıcıyı o saniyeden açan bağlantıyla (`/bolumlerim/<id>?t=45.3`) gelir. Bölüm sayfasında metin zaman damgalarıyla listelenir ve **Benzer bölümler** gösterilir.
+
+- Vektörler Gemini Embedding 2 ile merkezi ağ geçidinden üretilir: `EMBEDDING_BASE_URL`, `EMBEDDING_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_DIM` (yalnız sunucuda). **`EMBEDDING_API_KEY` yoksa özellik tamamen kapalıdır**, menü öğesi ve kaydet kartı görünmez, uygulama eskisi gibi çalışır.
+- Veritabanı: `VIDEO_PODCAST_DATABASE_URL` (yoksa `DATABASE_URL`). Yeni tablolar açılışta kurulur: `podcast_episodes`, `podcast_episode_audio` (ses 4 MB'lık parçalar), `semantic_embeddings`. pgvector yoksa `real[]` + uygulama içi kosinüs kullanılır.
+- Gemini seslendirmesinde zaman damgaları konuşmacı geçişlerinde kesindir (sunucunun döndürdüğü bayt uzunluklarından); diğer seslendirmelerde konuşma uzunluğuna göre tahmin edilir.
+- Açılıştan 30 sn sonra ve saatte bir eksik vektörler tamamlanır. Durum: `GET /api/semantic/status`.
+- İsteğe bağlı: `PODCAST_ARCHIVE_ENABLED=true` arşivi anahtar olmadan da açar (arama kelimeye göre çalışır), `PODCAST_ARCHIVE_MAX_AUDIO_MB` (100), `PODCAST_ARCHIVE_MAX_EPISODES` (kullanıcı başına 200), `SEMANTIC_MIN_SCORE` (0,63), `SEMANTIC_GAP` (0,08), `SEMANTIC_SIMILAR_MIN` (0,70), `EMBEDDING_BACKFILL_LIMIT` (5000).
+- Testler: `npm test` (pglite ile; `EMBEDDING_API_KEY` tanımlıysa gerçek embedding duman testi de çalışır).

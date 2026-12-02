@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import { isGeminiTtsEnabled } from '@/services/gemini-tts'
+import SaveEpisodeCard from '@/components/features/SaveEpisodeCard'
 
 export default function ResultPage() {
   const router = useRouter()
@@ -186,6 +187,11 @@ export default function ResultPage() {
               Avatarları seç
             </Link>
           </div>
+          <SaveEpisodeCard
+            script={state.podcastAudioText || state.podcastText}
+            audioUrl={audioUrl}
+            runs={state.podcastAudioRuns}
+          />
         </div>
 
         {/* İndirme Seçenekleri */}

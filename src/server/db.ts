@@ -105,6 +105,15 @@ export async function query<T extends QueryResultRow>(
   return (await pool.query<T>(text, params)).rows;
 }
 
+/**
+ * Bölüm arşivinin ve anlamsal aramanın kullandığı bağlantı havuzu. Canlıda tanımlı olan veritabanı
+ * VIDEO_PODCAST_DATABASE_URL olduğundan (yoksa DATABASE_URL) video kapsamının havuzu paylaşılır;
+ * arşiv tabloları kendi modülünde (src/server/episodes.ts) "IF NOT EXISTS" ile kurulur.
+ */
+export async function archivePool(): Promise<Pool> {
+  return readyPool('video');
+}
+
 /** Birden çok sorguyu tek işlemde çalıştırır; hata olursa hepsi geri alınır. */
 export async function transaction<T>(fn: (client: PoolClient) => Promise<T>, scope: DatabaseScope = 'accounts'): Promise<T> {
   const pool = await readyPool(scope);

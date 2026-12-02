@@ -19,8 +19,10 @@ import {
   Bookmark,
   Sparkles,
   Plus,
-  Video
+  Video,
+  Library
 } from 'lucide-react'
+import { useArchiveStatus } from '@/services/episodes-client'
 
 /** Başlıktaki menü düğmesinin kenar çubuğu çekmecesini açıp kapatmak için yaydığı olay. */
 export const SIDEBAR_TOGGLE_EVENT = 'podcastyap:kenar-cubugu'
@@ -45,8 +47,15 @@ const aiCategories = [
   { name: 'Doc2Podcast', path: '/doc2podcast', icon: Globe },
 ]
 
+/** Bölüm arşivi açıksa (embedding anahtarı tanımlıysa) "Podcastler"in altına eklenir. */
+const archiveCategory = { name: 'Bölümlerim', path: '/bolumlerim', icon: Library }
+
 export default function Sidebar() {
   const pathname = usePathname()
+  const archive = useArchiveStatus()
+  const platform = archive.archive
+    ? [...categories.slice(0, 3), archiveCategory, ...categories.slice(3)]
+    : categories
   const [activeLink, setActiveLink] = useState(pathname)
 
   // Dar ekranlarda (1024px altı) kenar çubuğu çekmecedir; başlıktaki menü düğmesi açar.
@@ -104,16 +113,16 @@ export default function Sidebar() {
         <div>
           <h2 className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2 px-3">Platform</h2>
           <ul className="space-y-1">
-            {categories.map((category) => {
+            {platform.map((category) => {
               const Icon = category.icon
-              const isActive = activeLink === category.path
+              const isActive = activeLink === category.path || (category.path === '/bolumlerim' && activeLink.startsWith('/bolumlerim/'))
               return (
                 <li key={category.name}>
                   <Link
                     href={category.path}
                     onClick={() => handleLinkClick(category.path)}
                     className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                      category.highlight 
+                      'highlight' in category && category.highlight 
                         ? 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90' 
                         : isActive
                           ? 'bg-gray-800 text-primary'
