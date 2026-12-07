@@ -7,6 +7,7 @@ import { VoiceStrip } from '@/components/landing/VoiceStrip'
 import { Faq } from '@/components/landing/Faq'
 import { VIDEO_PODCAST_EXAMPLE_ID } from '@/components/landing/VideoPodcastDemo'
 import { VideoPodcastPlayer } from '@/components/landing/VideoPodcastPlayer'
+import { OzellikTuru } from '@/components/landing/OzellikTuru'
 
 export const metadata: Metadata = {
   title: 'Podcastyap | Türkçe Sesli ve Video Podcast Oluştur',
@@ -86,6 +87,8 @@ export default function Home() {
         <SectionHead eyebrow="Üretim adımları" title="Nasıl çalışıyor?" id="nasil-calisiyor" />
         <SignalChain />
       </section>
+
+      <OzellikTuru />
 
       <section aria-labelledby="sesler" className="grid gap-8 min-[1200px]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
         <div className="space-y-3">
