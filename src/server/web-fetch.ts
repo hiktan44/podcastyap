@@ -27,6 +27,10 @@ const MIN_TEXT_CHARS = 200;
 // Site taraması: girilen sayfa bir sitenin ana sayfasıysa ya da metni azsa aynı sitedeki birkaç
 // sayfa daha (hakkında, özellikler, fiyatlar, blog…) okunur ve metinler birleştirilir.
 const THIN_TEXT_CHARS = 3_000;
+// Ana sayfası bu kadar metin içermeyen sitelerde ek sayfalar da okunur.
+const ROOT_RICH_CHARS = 15_000;
+// Tek sayfadan bundan az metin çıktıysa sayfa "ince" sayılır (çağıran, Gemini ile okumayı dener).
+const THIN_PAGE_CHARS = 1_500;
 const MAX_EXTRA_PAGES = 6;
 const EXTRA_PAGES_BUDGET_MS = 15_000;
 const EXTRA_PAGE_MAX_CHARS = 12_000;
@@ -326,16 +330,18 @@ export interface WebPage {
   text: string;
   /** Okunan sayfa sayısı (ana sayfa + aynı siteden ek sayfalar). */
   pages: number;
-  /** Sayfa gövdesinde metin yok; yalnız kısa meta açıklaması bulundu (içeriği JavaScript ile yükleyen site). */
+  /** Tek sayfadan çok az metin çıktı (çoğunlukla içeriğini JavaScript ile yükleyen site). */
   thin?: boolean;
 }
 
-interface ParsedPage {
+export interface ParsedPage {
   url: string;
   title: string;
   text: string;
   html: string;
 }
+
+export type PageFetcher = (url: string, timeoutMs?: number) => Promise<ParsedPage>;
 
 async function fetchParsed(input: string, timeoutMs?: number): Promise<ParsedPage> {
   const raw = await fetchRaw(input, timeoutMs);
@@ -348,11 +354,11 @@ async function fetchParsed(input: string, timeoutMs?: number): Promise<ParsedPag
 }
 
 /** Aynı siteden ek sayfaları okur; ana sayfada geçen (menü, alt bilgi gibi) satırları tekrar etmez. */
-async function readExtraPages(main: ParsedPage, budgetMs: number): Promise<Array<{ title: string; text: string }>> {
+async function readExtraPages(main: ParsedPage, budgetMs: number, fetchPage: PageFetcher): Promise<Array<{ title: string; text: string }>> {
   const links = pickSiteLinks(main.html, main.url);
   if (links.length === 0) return [];
   const seen = new Set(main.text.split('\n'));
-  const settled = await Promise.allSettled(links.map((link) => fetchParsed(link, budgetMs)));
+  const settled = await Promise.allSettled(links.map((link) => fetchPage(link, budgetMs)));
   const extras: Array<{ title: string; text: string }> = [];
   for (const result of settled) {
     if (result.status !== 'fulfilled') continue;
@@ -364,13 +370,19 @@ async function readExtraPages(main: ParsedPage, budgetMs: number): Promise<Array
       return true;
     });
     const text = fresh.join('\n').slice(0, EXTRA_PAGE_MAX_CHARS);
-    if (text.length >= MIN_TEXT_CHARS) extras.push({ title: page.title, text });
+    // Sitelerin çoğunda her sayfanın başlığı aynıdır; o zaman bölüm başlığı olarak adres yolu kullanılır.
+    const title = page.title && page.title !== main.title ? page.title : decodeURIComponent(new URL(page.url).pathname).replace(/^\/|\/$/g, '');
+    if (text.length >= MIN_TEXT_CHARS) extras.push({ title, text });
   }
   return extras;
 }
 
-export async function fetchWebPage(input: string): Promise<WebPage> {
-  const main = await fetchParsed(input);
+/**
+ * Sayfayı (gerekirse aynı siteden ek sayfaları) okur. `fetchPage` yalnız testlerde değiştirilir;
+ * varsayılanı SSRF korumalı gerçek ağ isteğidir.
+ */
+export async function fetchWebPage(input: string, fetchPage: PageFetcher = fetchParsed): Promise<WebPage> {
+  const main = await fetchPage(input);
 
   const placeholder = classifyPlaceholder(main.title, main.text);
   if (placeholder === 'challenge') {
@@ -386,8 +398,8 @@ export async function fetchWebPage(input: string): Promise<WebPage> {
 
   let pages = 1;
   const isRoot = new URL(main.url).pathname.replace(/\/+$/, '') === '';
-  if (main.html && (text.length < THIN_TEXT_CHARS || (isRoot && text.length < 8_000))) {
-    const extras = await readExtraPages(main, EXTRA_PAGES_BUDGET_MS).catch(() => []);
+  if (main.html && (text.length < THIN_TEXT_CHARS || (isRoot && text.length < ROOT_RICH_CHARS))) {
+    const extras = await readExtraPages(main, EXTRA_PAGES_BUDGET_MS, fetchPage).catch(() => []);
     for (const extra of extras) {
       text += `\n\n## ${extra.title || 'Ek sayfa'}\n${extra.text}`;
       pages++;
@@ -397,12 +409,11 @@ export async function fetchWebPage(input: string): Promise<WebPage> {
   if (text.length < MIN_TEXT_CHARS) {
     throw new WebFetchError(NO_TEXT_ERROR, 'no_text');
   }
-  const bodyChars = placeholder === 'js' ? 0 : main.text.length;
   return {
     url: main.url,
     title: main.title,
     text: text.slice(0, MAX_TEXT_CHARS),
     pages,
-    ...(pages === 1 && bodyChars < MIN_TEXT_CHARS && { thin: true }),
+    ...(pages === 1 && text.length < THIN_PAGE_CHARS && { thin: true }),
   };
 }

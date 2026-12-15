@@ -215,6 +215,7 @@ const PREVIEW_TEXT: Record<Speaker, string> = {
 export async function generateGeminiVoicePreview(voiceId: string, speaker?: Speaker): Promise<string> {
   const voice = isGeminiVoice(voiceId) ? voiceId : DEFAULT_GEMINI_MALE_VOICE;
   const role = speaker ?? (GEMINI_VOICES.find((v) => v.id === voice)?.gender === 'Kadın' ? 'female' : 'male');
-  const { wav } = await requestGeminiSpeech([{ speaker: role, text: PREVIEW_TEXT[role] }], voice, voice);
+  // Önizlemede yeniden deneme yok: kullanıcı düğmeye basıp bekliyor, hata hemen gösterilmeli.
+  const { wav } = await requestGeminiSpeechOnce([{ speaker: role, text: PREVIEW_TEXT[role] }], voice, voice);
   return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
 }

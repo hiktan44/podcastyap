@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyPlaceholder, extractMetaText, htmlToText, pickSiteLinks } from '@/server/web-fetch'
+import { classifyPlaceholder, extractMetaText, fetchWebPage, htmlToText, pickSiteLinks, WebFetchError, type PageFetcher } from '@/server/web-fetch'
 import { readWebPageWithGemini } from '@/server/gemini'
 import { chunkTurns, parseDialogTurns } from '@/services/gemini-tts'
 
@@ -101,4 +101,58 @@ test('senaryo konuşma sıralarına ayrılır ve seslendirme parçaları sınır
   for (const chunk of chunks) {
     assert.ok(chunk.reduce((total, turn) => total + turn.text.length, 0) <= 2000)
   }
+})
+
+// Sahte site: sayfalar bellekten gelir (gerçek ağ isteği yok).
+function fakeSite(pages: Record<string, string>): { fetcher: PageFetcher; requested: string[] } {
+  const requested: string[] = []
+  const fetcher: PageFetcher = async (url) => {
+    const path = new URL(url).pathname.replace(/\/+$/, '') || '/'
+    requested.push(path)
+    const html = pages[path]
+    if (html === undefined) throw new WebFetchError('Bu adreste bir sayfa bulunamadı (HTTP 404).', 'not_found')
+    return { url, html, ...htmlToText(html) }
+  }
+  return { fetcher, requested }
+}
+
+const paragraph = (topic: string, n: number) => `<p>${`${topic} hakkında ayrıntılı bir açıklama cümlesi. `.repeat(n)}</p>`
+const NAV = '<nav><a href="/hakkimizda">Hakkımızda</a><a href="/ozellikler">Özellikler</a><a href="/giris">Giriş</a><a href="/gizlilik">Gizlilik</a><a href="/yok">Yok</a></nav>'
+const FOOTER_LINE = '<p>Tüm hakları saklıdır, Örnek Anonim Şirketi.</p>'
+
+test('site taraması: ana sayfa + aynı sitedeki içerik sayfaları birleştirilir, tekrar eden satırlar atılır', async () => {
+  const { fetcher, requested } = fakeSite({
+    '/': `<head><title>Örnek</title></head><body>${NAV}<main>${paragraph('Ana sayfa', 6)}${FOOTER_LINE}</main></body>`,
+    '/hakkimizda': `<head><title>Örnek</title></head><body>${NAV}${paragraph('Şirketin kuruluş hikâyesi', 8)}${FOOTER_LINE}</body>`,
+    '/ozellikler': `<head><title>Özellikler</title></head><body>${NAV}${paragraph('Ürün özellikleri', 8)}${FOOTER_LINE}</body>`,
+  })
+  const page = await fetchWebPage('https://ornek.com/', fetcher)
+  assert.equal(page.pages, 3)
+  assert.equal(page.thin, undefined)
+  assert.match(page.text, /Ana sayfa hakkında/)
+  assert.match(page.text, /## hakkimizda\nŞirketin kuruluş hikâyesi/)
+  assert.match(page.text, /## Özellikler\nÜrün özellikleri/)
+  // Alt bilgi satırı yalnız bir kez geçer; giriş ve gizlilik sayfaları hiç istenmez; olmayan sayfa taramayı bozmaz.
+  assert.equal(page.text.split('Tüm hakları saklıdır').length - 1, 1)
+  assert.ok(!requested.includes('/giris') && !requested.includes('/gizlilik'))
+  assert.ok(requested.includes('/yok'))
+})
+
+test('site taraması: zengin tek sayfa olduğu gibi kullanılır, boş sayfa "ince" ya da hata olur', async () => {
+  const rich = fakeSite({ '/blog/yazi': `<title>Yazı</title><article>${paragraph('Uzun yazı', 80)}</article><a href="/hakkimizda">H</a>` })
+  const article = await fetchWebPage('https://ornek.com/blog/yazi', rich.fetcher)
+  assert.equal(article.pages, 1)
+  assert.deepEqual(rich.requested, ['/blog/yazi'])
+
+  // Gövdesi boş ama meta açıklaması olan sayfa: metin döner ve "ince" işaretlenir (Gemini ile okuma denenir).
+  const spa = await fetchWebPage('https://cevirist.com/', fakeSite({ '/': SPA_SHELL }).fetcher)
+  assert.equal(spa.thin, true)
+  assert.match(spa.text, /canlı çeviri/)
+
+  // Hiç metin yoksa anlaşılır hata; bot doğrulama sayfası "blocked".
+  await assert.rejects(fetchWebPage('https://bos.com/', fakeSite({ '/': '<div id="root"></div>' }).fetcher), (e: WebFetchError) => e.code === 'no_text')
+  await assert.rejects(
+    fetchWebPage('https://korumali.com/', fakeSite({ '/': '<title>Just a moment...</title><p>Checking your browser before accessing</p>' }).fetcher),
+    (e: WebFetchError) => e.code === 'blocked',
+  )
 })

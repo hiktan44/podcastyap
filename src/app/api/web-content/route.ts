@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
   // Erişimi reddeden (401/403, bot doğrulaması) sitelerde denenmez; sitenin kararına uyulur.
   if ((page?.thin || failure?.code === 'no_text') && isGeminiConfigured()) {
     const text = await readWebPageWithGemini(url);
-    if (text) {
+    // Yalnız elimizdekinden daha fazla içerik getirdiyse kullanılır.
+    if (text && text.length > (page?.text.length ?? 0)) {
       return json({ url, title: page?.title ?? '', text: text.slice(0, 60_000), pages: 1, source: 'gemini' });
     }
   }

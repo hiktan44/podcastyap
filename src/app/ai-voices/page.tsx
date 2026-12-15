@@ -3,6 +3,7 @@
 import { Play, Pause, Plus, MoreVertical, Flag, Search } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { getVoices, getVoicePreview } from '@/services/api'
+import { loginHref } from '@/services/auth-client'
 
 interface Voice {
   id: string;
@@ -24,6 +25,7 @@ export default function AIVoicesPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<string>('')
   const [selectedGender, setSelectedGender] = useState<string>('')
   const [previewingVoice, setPreviewingVoice] = useState<string | null>(null)
+  const [previewError, setPreviewError] = useState<{ message: string; login: boolean } | null>(null)
   const previewAudioRef = useRef<HTMLAudioElement | null>(null)
 
   // API'den sesleri yükle
@@ -110,118 +112,43 @@ export default function AIVoicesPage() {
   const availableLanguages = getAvailableLanguages();
 
   const previewVoice = async (voiceId: string) => {
-    try {
-      if (previewingVoice === voiceId && previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current.currentTime = 0;
-        previewAudioRef.current = null;
-        setPreviewingVoice(null);
-        return;
-      }
-
+    const stop = () => {
       if (previewAudioRef.current) {
         previewAudioRef.current.pause();
-        previewAudioRef.current.currentTime = 0;
         previewAudioRef.current = null;
       }
-
-      setPreviewingVoice(voiceId);
-
-      // API'den ses örneğini al
-      console.log(`${voiceId} ID'li ses için önizleme yükleniyor...`);
-      const audioUrl = await getVoicePreview(voiceId);
-      
-      // Demo/test URL olup olmadığını kontrol et
-      if (audioUrl === '/default-audio.mp3') {
-        console.log('Varsayılan ses dosyası kullanılıyor');
-        
-        // Demo ses dosyası
-        const audio = new Audio('/default-audio.mp3');
-        
-        audio.addEventListener('error', (e) => {
-          console.error('Demo ses oynatma hatası:', e);
-          setPreviewingVoice(null);
-          
-          // Ses dosyası bulunamadığında bip sesi oluştur
-          playBeepSound();
-          alert('API anahtarı geçersiz veya ses dosyası bulunamadı. Lütfen API anahtarınızı kontrol edin.');
-        });
-        
-        audio.addEventListener('ended', () => {
-          previewAudioRef.current = null;
-          setPreviewingVoice(null);
-        });
-        
-        try {
-          previewAudioRef.current = audio;
-          await audio.play();
-        } catch (playError) {
-          console.error('Demo ses oynatma hatası:', playError);
-          setPreviewingVoice(null);
-          playBeepSound();
-        }
-        
-        return;
-      }
-      
-      // Blob URL ses dosyasını çal
-      const audio = new Audio(audioUrl);
-
-      const cleanupAudio = () => {
+    };
+    if (previewingVoice === voiceId) {
+      stop();
+      setPreviewingVoice(null);
+      return;
+    }
+    stop();
+    setPreviewError(null);
+    setPreviewingVoice(voiceId);
+    try {
+      // Örnek alınamazsa hata fırlatılır (önceden müzik dosyası çalıyordu).
+      const audio = new Audio(await getVoicePreview(voiceId));
+      const cleanup = () => {
         if (previewAudioRef.current === audio) {
           previewAudioRef.current = null;
           setPreviewingVoice(null);
         }
       };
-
-      audio.addEventListener('error', (e) => {
-        console.error('Ses oynatma hatası:', e);
-        cleanupAudio();
-        playBeepSound();
-        alert('Ses dosyası oynatılamadı.');
+      audio.addEventListener('ended', cleanup);
+      audio.addEventListener('error', () => {
+        cleanup();
+        setPreviewError({ message: 'Ses örneği oynatılamadı.', login: false });
       });
-
-      audio.addEventListener('ended', cleanupAudio);
-
-      try {
-        previewAudioRef.current = audio;
-        await audio.play();
-      } catch (playError) {
-        console.error('Ses oynatma hatası:', playError);
-        cleanupAudio();
-        playBeepSound();
-        alert('Ses oynatma başlatılamadı. Tarayıcınız otomatik oynatmaya izin vermiyor olabilir.');
-      }
-    } catch (error) {
-      console.error('Ses önizleme hatası:', error);
+      previewAudioRef.current = audio;
+      await audio.play();
+    } catch (previewFailure) {
+      console.error('Ses önizleme hatası:', previewFailure);
       setPreviewingVoice(null);
-      playBeepSound();
-      alert('Ses önizleme başarısız. API anahtarınızı kontrol edin.');
-    }
-  };
-  
-  // Bip sesi çalma yardımcı fonksiyonu
-  const playBeepSound = () => {
-    try {
-      const context = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const oscillator = context.createOscillator();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(440, context.currentTime);
-      
-      const gainNode = context.createGain();
-      gainNode.gain.setValueAtTime(0.1, context.currentTime);
-      
-      oscillator.connect(gainNode);
-      gainNode.connect(context.destination);
-      
-      oscillator.start();
-      
-      // 1 saniye sonra durdur
-      setTimeout(() => {
-        oscillator.stop();
-      }, 1000);
-    } catch (e) {
-      console.error('Bip sesi oluşturma hatası:', e);
+      setPreviewError({
+        message: `Ses örneği alınamadı: ${previewFailure instanceof Error && previewFailure.message ? previewFailure.message : 'bilinmeyen hata'}`,
+        login: (previewFailure as { loginRequired?: boolean } | null)?.loginRequired === true,
+      });
     }
   };
 
@@ -261,6 +188,13 @@ export default function AIVoicesPage() {
           <span>Yeni Ses Oluştur</span>
         </button>
       </div>
+
+      {previewError && (
+        <div role="alert" className="rounded-lg border border-red-500 bg-red-500/15 p-4">
+          <p className="text-sm text-red-200">{previewError.message}</p>
+          {previewError.login && <a href={loginHref('/ai-voices')} className="primary-btn mt-3 inline-flex">Giriş yap</a>}
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className="flex flex-col md:flex-row gap-4">

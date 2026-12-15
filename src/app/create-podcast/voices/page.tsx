@@ -26,6 +26,7 @@ export default function PodcastVoicesPage() {
   const [selectedMaleVoice, setSelectedMaleVoice] = useState(state.voices.maleVoiceId)
   const [selectedFemaleVoice, setSelectedFemaleVoice] = useState(state.voices.femaleVoiceId)
   const [previewingVoice, setPreviewingVoice] = useState<string | null>(null)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const previewAudioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
@@ -110,6 +111,7 @@ export default function PodcastVoicesPage() {
       }
 
       setPreviewingVoice(voiceId)
+      setPreviewError(null)
 
       // API'den ses örneğini al
       const audioUrl = await getVoicePreview(voiceId)
@@ -126,7 +128,7 @@ export default function PodcastVoicesPage() {
       audio.addEventListener('error', () => {
         console.error('Ses oynatma hatası')
         cleanupAudio()
-        alert('Ses örneği oynatılamadı')
+        setPreviewError('Ses örneği oynatılamadı.')
       })
 
       audio.addEventListener('ended', cleanupAudio)
@@ -142,7 +144,7 @@ export default function PodcastVoicesPage() {
     } catch (error) {
       console.error('Ses önizleme hatası:', error)
       setPreviewingVoice(null)
-      alert('Ses örneği yüklenemedi')
+      setPreviewError(`Ses örneği alınamadı: ${error instanceof Error && error.message ? error.message : 'bilinmeyen hata'}`)
     }
   }
 
@@ -223,6 +225,10 @@ export default function PodcastVoicesPage() {
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
         </div>
       </div>
+
+      {previewError && (
+        <p role="alert" className="mb-6 rounded-lg border border-red-500 bg-red-500/15 p-3 text-sm text-red-200">{previewError}</p>
+      )}
 
       <div className="space-y-8">
         <div className="bg-secondary/50 rounded-lg p-6">

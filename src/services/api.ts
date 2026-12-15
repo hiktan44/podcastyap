@@ -362,35 +362,39 @@ export async function generatePodcast(
   }
 }
 
+/** Ses örneği alınamadığında kullanıcıya gösterilecek hata; `loginRequired` giriş gerektiğini belirtir. */
+export class VoicePreviewError extends Error {
+  constructor(message: string, readonly loginRequired = false) {
+    super(message);
+  }
+}
+
 /**
- * Ses önizleme URL'si oluşturur
+ * Seçilen sesin kısa örneğini üretir; çalınabilir adres döner.
+ * Örnek alınamazsa hata fırlatır. Önceden hata durumunda sessizce hazır bir müzik dosyası
+ * (/default-audio.mp3) dönüyordu; kullanıcı ses örneği yerine müzik duyuyor, neden gizleniyordu.
  */
 export async function getVoicePreview(voiceId: string): Promise<string> {
-  if (geminiTts.isGeminiTtsEnabled()) {
-    try {
-      return await geminiTts.generateGeminiVoicePreview(voiceId);
-    } catch (previewError) {
-      console.error('Gemini ses önizleme hatası:', previewError);
-      return '/default-audio.mp3';
-    }
-  }
   try {
-    // Seslendirme kapalıysa mock audio döndür
+    if (geminiTts.isGeminiTtsEnabled()) {
+      return await geminiTts.generateGeminiVoicePreview(voiceId);
+    }
     if (!elevenlabsService.isElevenLabsEnabled()) {
-      console.log('ElevenLabs önizleme - seslendirme kapalı, mock audio döndürülüyor...');
-      return '/default-audio.mp3';
+      throw new VoicePreviewError('Ses örnekleri bu kurulumda kapalı.');
     }
-    
-    // Ses önizleme
-    try {
-      return await elevenlabsService.generateVoicePreview(voiceId);
-    } catch (previewError) {
-      console.error('Ses önizleme servisi hatası:', previewError);
-      return '/default-audio.mp3';
+    const url = await elevenlabsService.generateVoicePreview(voiceId);
+    if (!url || url === '/default-audio.mp3') {
+      throw new VoicePreviewError('Ses örneği şu an oluşturulamadı.');
     }
-  } catch (error) {
-    console.error('Ses önizleme oluşturulurken hata oluştu:', error);
-    return '/default-audio.mp3';
+    return url;
+  } catch (previewError) {
+    if (previewError instanceof VoicePreviewError) throw previewError;
+    console.error('Ses önizleme hatası:', previewError);
+    const loginRequired = (previewError as { loginRequired?: boolean } | null)?.loginRequired === true;
+    throw new VoicePreviewError(
+      previewError instanceof Error && previewError.message ? previewError.message : 'Ses örneği şu an oluşturulamadı.',
+      loginRequired,
+    );
   }
 }
 
