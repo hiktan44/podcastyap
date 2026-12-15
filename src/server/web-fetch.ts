@@ -276,14 +276,17 @@ export function extractMetaText(html: string): string {
 }
 
 const JS_SHELL_RE = /javascript (is|is not|isn't) (available|enabled|supported|required)|enable javascript|javascript'?i etkinleştir|javascript(’|')?i açın|you need to enable javascript|requires javascript|please turn on javascript/i;
-const CHALLENGE_RE = /attention required|just a moment\.\.\.|checking your browser|verify(ing)? (that )?you are (a )?human|are you a robot|unusual traffic|captcha|access denied|erişim engellendi/i;
+// Bot doğrulama sayfalarının kendine özgü ifadeleri. "captcha" ya da "access denied" gibi tek kelimeler
+// gerçek içerikte de geçebilir (ör. reCAPTCHA bilgilendirmesi, CAPTCHA'yı anlatan kısa bir yazı); bunlar
+// yalnız sayfa başlığında geçerse doğrulama sayfası sayılır.
+const CHALLENGE_RE = /attention required|just a moment\.\.\.|checking your browser|verify(ing)? (that )?you are (a )?human|are you a robot|erişim engellendi/i;
+const CHALLENGE_TITLE_RE = /access denied|captcha|robot check|security check|unusual traffic|güvenlik doğrulaması/i;
 
 /** Metin, gerçek içerik yerine "JavaScript'i aç" ya da bot doğrulama sayfası mı. */
 export function classifyPlaceholder(title: string, text: string): 'js' | 'challenge' | null {
   if (text.length > 2_500) return null;
-  const sample = `${title}\n${text}`;
-  if (CHALLENGE_RE.test(sample)) return 'challenge';
-  if (JS_SHELL_RE.test(sample)) return 'js';
+  if (CHALLENGE_TITLE_RE.test(title) || CHALLENGE_RE.test(`${title}\n${text}`)) return 'challenge';
+  if (JS_SHELL_RE.test(`${title}\n${text}`)) return 'js';
   return null;
 }
 
@@ -302,7 +305,9 @@ const sameSite = (a: string, b: string) => a.replace(/^www\./i, '') === b.replac
 /** Sayfadaki aynı siteye ait bağlantılardan içerik açısından en değerli olanları seçer. */
 export function pickSiteLinks(html: string, pageUrl: string, limit = MAX_EXTRA_PAGES): string[] {
   const base = new URL(pageUrl);
-  const scored = new Map<string, number>();
+  // Anahtar: sondaki eğik çizgiden bağımsız adres (tekrarları ayıklar). İstek ise bağlantının kendi
+  // adresine yapılır: bazı siteler "/ozellikler/" sunar ama "/ozellikler" için 404 döner.
+  const scored = new Map<string, { score: number; url: string }>();
   for (const m of html.matchAll(/<a\b[^>]*\bhref=["']([^"'#]+)["']/gi)) {
     let target: URL;
     try {
@@ -319,9 +324,9 @@ export function pickSiteLinks(html: string, pageUrl: string, limit = MAX_EXTRA_P
     target.hash = '';
     const key = `${target.protocol}//${target.host}${path}`;
     const score = (PATH_SCORES.find(([re]) => re.test(path))?.[1] ?? 1) - depth * 0.5;
-    if (score > (scored.get(key) ?? -Infinity)) scored.set(key, score);
+    if (score > (scored.get(key)?.score ?? -Infinity)) scored.set(key, { score, url: target.toString() });
   }
-  return [...scored.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([url]) => url);
+  return [...scored.values()].sort((a, b) => b.score - a.score).slice(0, limit).map((entry) => entry.url);
 }
 
 export interface WebPage {

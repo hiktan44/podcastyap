@@ -159,6 +159,7 @@ export default function ResultPage() {
             </Link>
           </div>
           <SaveEpisodeCard
+            key={audioUrl}
             script={state.podcastAudioText || state.podcastText}
             audioUrl={audioUrl}
             runs={state.podcastAudioRuns}

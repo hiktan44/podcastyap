@@ -323,7 +323,8 @@ export default function PodcastsPage() {
                     <Download size={16} aria-hidden="true" /> Ses kaydını indir
                   </a>
                 </div>
-                <SaveEpisodeCard script={audio.script} audioUrl={audio.url} runs={audio.runs} />
+                {/* key: yeni kayıt üretilince kart sıfırlanır; yoksa eski kaydın "kaydedildi" durumu yeni kayıtta kalır. */}
+                <SaveEpisodeCard key={audio.url} script={audio.script} audioUrl={audio.url} runs={audio.runs} />
               </div>
             )}
           </>

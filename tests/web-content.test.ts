@@ -26,8 +26,10 @@ test('"JavaScript açın" ve bot doğrulama sayfaları gerçek içerik sayılmaz
   assert.equal(classifyPlaceholder('Attention Required! | Cloudflare', 'Sorry, you have been blocked'), 'challenge')
   assert.equal(classifyPlaceholder('Just a moment...', 'Checking your browser before accessing the site'), 'challenge')
   assert.equal(classifyPlaceholder('Blog', 'Bu yazıda podcast üretimini anlatıyoruz. '.repeat(10)), null)
-  // Uzun, gerçek bir yazıda "captcha" kelimesi geçmesi sayfayı engelli yapmaz.
-  assert.equal(classifyPlaceholder('Güvenlik', 'captcha nedir? '.repeat(300)), null)
+  // İçerikte "captcha" ya da "access denied" geçmesi (kısa sayfada bile) sayfayı engelli yapmaz; başlıkta geçmesi yapar.
+  assert.equal(classifyPlaceholder('İletişim', 'Bize yazın. Bu form reCAPTCHA ile korunmaktadır. '.repeat(5)), null)
+  assert.equal(classifyPlaceholder('Hata iletileri', 'Sunucu "access denied" dönerse yetkinizi kontrol edin. '.repeat(5)), null)
+  assert.equal(classifyPlaceholder('Access Denied', 'You do not have permission to access this page.'), 'challenge')
 })
 
 test('site taraması: aynı sitedeki içerik sayfaları seçilir, giriş/yasal/başka site bağlantıları atılır', () => {
@@ -38,12 +40,14 @@ test('site taraması: aynı sitedeki içerik sayfaları seçilir, giriş/yasal/b
     <a href="/dosya.pdf">PDF</a> <a href="/ara?q=x">Arama</a> <a href="#ust">Üst</a> <a href="/">Ana sayfa</a>
     <a href="mailto:a@ornek.com">E-posta</a> <a href="/a/b/c/d/e">Derin</a>`
   const links = pickSiteLinks(html, 'https://ornek.com/')
-  assert.deepEqual(links.slice(0, 3), ['https://ornek.com/hakkimizda', 'https://www.ornek.com/ozellikler', 'https://ornek.com/fiyatlandirma'])
+  assert.deepEqual(links.slice(0, 3), ['https://ornek.com/hakkimizda', 'https://www.ornek.com/ozellikler', 'https://ornek.com/fiyatlandirma/'])
   assert.ok(links.includes('https://ornek.com/blog/yeni-yazi'))
   for (const blocked of ['giris', 'gizlilik', 'kosul', 'baska-site', '.pdf', '/ara', 'mailto', '/a/b/c/d/e']) {
     assert.ok(!links.some((link) => link.includes(blocked)), `${blocked} seçilmemeli`)
   }
   assert.ok(pickSiteLinks(html, 'https://ornek.com/', 2).length === 2)
+  // Aynı sayfaya eğik çizgili ve çizgisiz iki bağlantı tek sayılır.
+  assert.equal(pickSiteLinks('<a href="/urunler/">A</a><a href="/urunler">B</a>', 'https://ornek.com/').length, 1)
 })
 
 async function withGemini<T>(reply: unknown, status: number, run: (calls: Array<{ url: string; body: Record<string, unknown> }>) => Promise<T>): Promise<T> {
