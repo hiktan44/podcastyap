@@ -9,7 +9,6 @@ import {
   Share2, 
   FileText, 
   CheckCircle, 
-  ExternalLink,
   Home,
   Loader,
   Video
@@ -26,6 +25,7 @@ export default function ResultPage() {
   const [statusMessage, setStatusMessage] = useState<string>('')
   const audioUrl = state.podcastAudioUrl
   const [error, setError] = useState<string | null>(null)
+  const [shareNote, setShareNote] = useState<string | null>(null)
 
   useEffect(() => {
     if (!audioUrl || !state.podcastText) router.replace('/create-podcast/script')
@@ -42,57 +42,28 @@ export default function ResultPage() {
     window.open(scriptUrl, '_blank')
   }
 
-  const handleEmbed = () => {
-    if (!state.podcastAudioUrl) return
-
-    setProcessing(true)
-    setProgress(10)
-    setStatusMessage('Embed kodu hazırlanıyor...')
-
+  // Ses kaydını cihazın paylaşım menüsüyle (WhatsApp, e-posta…) gönderir; desteklenmiyorsa indirir.
+  // (Önceki "Embed Kodu" düğmesi var olmayan bir sayfaya ve geçici blob adresine işaret ediyordu;
+  // "Paylaş" düğmesi ise hiçbir şey yapmıyordu.)
+  const handleShare = async () => {
+    if (!audioUrl) return
+    setError(null)
     try {
-      setTimeout(() => {
-        setProgress(50)
-        setStatusMessage('Embed kodu oluşturuluyor...')
-
-        // Podcast sabit URL'ı oluştur (gerçek uygulamada burada bir API çağrısı olabilir)
-        const podcastUrl = state.podcastAudioUrl || '';
-        
-        // Embed kodu
-        const embedCode = `<iframe src="${window.location.origin}/embed-player?url=${encodeURIComponent(podcastUrl)}" width="100%" height="180" frameBorder="0" allow="autoplay"></iframe>`;
-        
-        // Kodu panoya kopyala
-        navigator.clipboard.writeText(embedCode)
-          .then(() => {
-            setProgress(100);
-            setStatusMessage('Embed kodu panoya kopyalandı!');
-            alert('Embed kodu panoya kopyalandı!');
-            
-            setTimeout(() => {
-              setProcessing(false);
-              setProgress(0);
-              setStatusMessage('');
-            }, 1000);
-          })
-          .catch((err) => {
-            console.error('Panoya kopyalama hatası:', err);
-            setStatusMessage('Embed kodu oluşturuldu, fakat kopyalanamadı.');
-            alert(`Embed kodu: ${embedCode}`);
-            
-            setTimeout(() => {
-              setProcessing(false);
-              setProgress(0);
-              setStatusMessage('');
-            }, 1000);
-          });
-      }, 1000);
-    } catch (error) {
-      console.error('Embed oluşturma hatası:', error);
-      setStatusMessage('Embed kodu oluşturulurken bir hata oluştu!');
-      setTimeout(() => {
-        setProcessing(false);
-        setProgress(0);
-        setStatusMessage('');
-      }, 3000);
+      const blob = await fetch(audioUrl).then((r) => r.blob())
+      const extension = blob.type.includes('wav') ? 'wav' : 'mp3'
+      const file = new File([blob], `podcast.${extension}`, { type: blob.type || 'audio/wav' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Podcast' })
+        return
+      }
+      handleDownload()
+      setShareNote('Bu tarayıcı dosya paylaşımını desteklemiyor; kayıt indirildi, dosyayı dilediğin yerden gönderebilirsin.')
+    } catch (shareError) {
+      // Kullanıcı paylaşım penceresini kapattıysa hata sayılmaz.
+      if ((shareError as Error)?.name !== 'AbortError') {
+        console.error('Paylaşım hatası:', shareError)
+        setError('Paylaşılamadı. Kaydı indirip dosyayı gönderebilirsin.')
+      }
     }
   }
 
@@ -213,20 +184,14 @@ export default function ResultPage() {
             </button>
             
             <button
-              onClick={handleEmbed}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg border border-gray-700 transition-colors"
-            >
-              <ExternalLink size={16} />
-              <span>Embed Kodu</span>
-            </button>
-            
-            <button
+              onClick={handleShare}
               className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg border border-gray-700 transition-colors"
             >
               <Share2 size={16} />
               <span>Paylaş</span>
             </button>
           </div>
+          {shareNote && <p className="mt-3 text-sm text-gray-300" role="status">{shareNote}</p>}
         </div>
         
         {/* Podcast Bilgileri */}

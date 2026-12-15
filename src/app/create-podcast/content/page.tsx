@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { FileText, ArrowRight, ArrowLeft, Upload, Globe, FileEdit, Loader } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import { FileUpload } from '@/components/FileUpload'
-import { generatePodcastFromFiles, generatePodcastFromUrl } from '@/services/api'
+import { generatePodcastFromFiles, generatePodcastFromText, generatePodcastFromUrl } from '@/services/api'
+import { loginHref } from '@/services/auth-client'
 import { normalizeWebUrl, WEB_URL_ERROR } from '@/lib/web-url'
 import { isGeminiEnabled } from '@/services/gemini'
 import { isOpenAIEnabled } from '@/services/openai'
@@ -40,11 +41,6 @@ const OUTPUT_LANGUAGES = [
   { id: 'ar', name: 'Arapça' },
 ]
 
-// Mock podcast script
-const getMockPodcastScript = () => {
-  return '';
-};
-
 export default function ContentPage() {
   const router = useRouter()
   const { state, setContentSource, setAIModel, setPodcastText } = usePodcastContext()
@@ -59,6 +55,9 @@ export default function ContentPage() {
   const [progress, setProgress] = useState(0)
   const [statusMessage, setStatusMessage] = useState<string>('')
   const [urlError, setUrlError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loginNeeded, setLoginNeeded] = useState(false)
+  const [scanNote, setScanNote] = useState<string | null>(null)
 
   const handleBackClick = () => {
     router.push('/create-podcast/settings')
@@ -84,303 +83,69 @@ export default function ContentPage() {
 
   const handleGenerateClick = async () => {
     if (!hasContent()) return
+    setError(null)
+    setScanNote(null)
+
+    let normalizedUrl: string | null = null
+    if (activeTab === 'url') {
+      normalizedUrl = validateUrl(url)
+      if (!normalizedUrl) return
+      setUrl(normalizedUrl)
+    }
 
     try {
       setProcessing(true)
-      setProgress(10)
+      setProgress(15)
       setStatusMessage('İçerik hazırlanıyor...')
-      console.log('İçerik hazırlanıyor... Tip:', activeTab);
 
-      // Content source'u kaydet
-      const contentSource = {
+      setContentSource({
         type: activeTab,
         files: activeTab === 'file' ? fileList : null,
-        url: activeTab === 'url' ? url : '',
-        text: activeTab === 'text' ? text : ''
-      };
-      
-      console.log('Content source kaydediliyor:', contentSource.type);
-      setContentSource(contentSource)
+        url: activeTab === 'url' ? normalizedUrl ?? url : '',
+        text: activeTab === 'text' ? text : '',
+      })
       setAIModel(selectedModel)
-      setProgress(25)
-      setStatusMessage('İçerik analiz ediliyor...')
 
-      // İçeriği işle ve podcast metnini oluştur
       let podcastScript = ''
-      
       if (activeTab === 'file' && fileList) {
         setProgress(30)
-        setStatusMessage('Dosya içeriği işleniyor...')
-        console.log('Dosya işleme başlıyor...');
-        
-        try {
-          // PDF kontrolünü kaldırıyoruz, doğrudan işleme gönderiyoruz
-          podcastScript = await generatePodcastFromFiles(fileList, state.duration, outputLanguage, selectedModel);
-          console.log('Dosya işleme tamamlandı, script uzunluğu:', podcastScript.length);
-          setProgress(70);
-        } catch (error) {
-          console.error('Dosya işleme hatası:', error);
-          throw error;
-        }
-      } else if (activeTab === 'url') {
-        const normalizedUrl = validateUrl(url)
-        if (!normalizedUrl) {
-          setProcessing(false)
-          setProgress(0)
-          return
-        }
-        setUrl(normalizedUrl)
+        setStatusMessage('Dosya okunuyor ve senaryo yazılıyor...')
+        podcastScript = await generatePodcastFromFiles(fileList, state.duration, outputLanguage, selectedModel)
+      } else if (activeTab === 'url' && normalizedUrl) {
         setProgress(30)
-        setStatusMessage('Web içeriği alınıyor...')
-        console.log('URL işleme başlıyor:', normalizedUrl);
-        podcastScript = await generatePodcastFromUrl(normalizedUrl, state.duration, outputLanguage, selectedModel)
-        console.log('URL işleme tamamlandı, script uzunluğu:', podcastScript.length);
-        setProgress(70)
+        setStatusMessage('Web sitesi taranıyor...')
+        podcastScript = await generatePodcastFromUrl(normalizedUrl, state.duration, outputLanguage, selectedModel, (page) => {
+          setProgress(55)
+          setStatusMessage(
+            `${page.pages > 1 ? `${page.pages} sayfa` : 'Sayfa'} okundu (${page.text.length.toLocaleString('tr-TR')} karakter). Senaryo yazılıyor...`,
+          )
+          setScanNote(`${page.pages > 1 ? `${page.pages} sayfa` : '1 sayfa'} okundu, ${page.text.length.toLocaleString('tr-TR')} karakter metin alındı.`)
+        })
       } else {
-        // Text girdisi için diyalog oluştur
         setProgress(30)
-        setStatusMessage('Metin işleniyor...')
-        console.log('Metin işleme başlıyor, uzunluk:', text.length);
-        
-        try {
-          // Hangi AI modelini kullanacağını seç
-          if (selectedModel === 'openai' && isOpenAIEnabled()) {
-            console.log('OpenAI modeli ile işleniyor...');
-            const OpenAI = await import('@/services/openai');
-            podcastScript = await OpenAI.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
-            
-            // OpenAI'dan boş yanıt geldiyse bildir
-            if (!podcastScript || podcastScript.trim() === '') {
-              console.warn('OpenAI boş yanıt döndü, direk formatlamaya geçiliyor...');
-              podcastScript = formatTextToPodcast(text, state.duration);
-            }
-          } 
-          else if (selectedModel === 'gemini' && isGeminiEnabled()) {
-            console.log('Gemini modeli ile işleniyor...');
-            const Gemini = await import('@/services/gemini');
-            podcastScript = await Gemini.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
-            
-            // Gemini'den boş yanıt geldiyse bildir
-            if (!podcastScript || podcastScript.trim() === '') {
-              console.warn('Gemini boş yanıt döndü, direk formatlamaya geçiliyor...');
-              podcastScript = formatTextToPodcast(text, state.duration);
-            }
-          }
-          // Diğer potansiyel AI modelleri için
-          // else if (selectedModel === 'grok') { ... }
-          // else if (selectedModel === 'deepseek') { ... }
-          
-          // Varsayılan olarak açık olan modele göre seç
-          else if (isGeminiEnabled()) {
-            console.log('Varsayılan Gemini modeli ile işleniyor...');
-            const Gemini = await import('@/services/gemini');
-            podcastScript = await Gemini.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
-            
-            // Gemini'den boş yanıt geldiyse bildir
-            if (!podcastScript || podcastScript.trim() === '') {
-              console.warn('Gemini boş yanıt döndü, direk formatlamaya geçiliyor...');
-              podcastScript = formatTextToPodcast(text, state.duration);
-            }
-          }
-          else if (isOpenAIEnabled()) {
-            console.log('Varsayılan OpenAI modeli ile işleniyor...');
-            const OpenAI = await import('@/services/openai');
-            podcastScript = await OpenAI.generatePodcastDialog(text, { targetDuration: state.duration, outputLanguage });
-            
-            // OpenAI'dan boş yanıt geldiyse bildir
-            if (!podcastScript || podcastScript.trim() === '') {
-              console.warn('OpenAI boş yanıt döndü, direk formatlamaya geçiliyor...');
-              podcastScript = formatTextToPodcast(text, state.duration);
-            }
-          }
-          else {
-            // Açık model yok, direk formatlama yap
-            console.log('Açık model bulunamadı, direk formatlama yapılıyor...');
-            // Metin içeriğini formatla
-            if (text && text.trim().length > 0) {
-              console.log('Metin formatlanıyor...');
-              podcastScript = formatTextToPodcast(text, state.duration);
-            } else {
-              console.warn('Metin içeriği bulunamadı!');
-              throw new Error('Metin içeriği bulunamadı');
-            }
-          }
-        } catch (error) {
-          console.error('Metin işleme hatası:', error);
-          // Hata durumunda metni doğrudan formatla
-          console.log('Hata nedeniyle metin doğrudan formatlanıyor...');
-          if (text && text.trim().length > 0) {
-            podcastScript = formatTextToPodcast(text, state.duration);
-          } else {
-            throw new Error('Metin içeriği bulunamadı');
-          }
-        }
-        
-        console.log('Metin işleme tamamlandı, script uzunluğu:', podcastScript ? podcastScript.length : 0);
-        setProgress(70);
+        setStatusMessage('Senaryo yazılıyor...')
+        podcastScript = await generatePodcastFromText(text, state.duration, outputLanguage, selectedModel)
       }
-      
-      // Script boşsa hata göster
+
       if (!podcastScript || podcastScript.trim().length === 0) {
-        throw new Error('Podcast metni oluşturulamadı. Lütfen farklı bir içerik veya model deneyin.');
+        throw new Error('Podcast metni oluşturulamadı. Farklı bir içerik ya da model dene.')
       }
-      
-      setProgress(80)
-      setStatusMessage('Podcast metni hazırlanıyor...')
-      // Podcast metnini context'e kaydet
-      console.log('Podcast metni context\'e kaydediliyor...');
-      setPodcastText(podcastScript)
-      
+
       setProgress(90)
-      setStatusMessage('Yönlendiriliyor...')
-      // Sonuç sayfasına yönlendir
-      console.log('Script sayfasına yönlendiriliyor...');
+      setStatusMessage('Senaryo hazır, yönlendiriliyor...')
+      setPodcastText(podcastScript)
       router.push('/create-podcast/script')
-      
-    } catch (error) {
-      console.error('İçerik işleme hatası:', error)
-      
-      // Daha açıklayıcı hata mesajları
-      let errorMessage = 'Bilinmeyen hata';
-      
-      if (error instanceof Error) {
-        errorMessage = error.message;
-        
-        // Özel hata mesajları
-        if (errorMessage.includes('API key')) {
-          errorMessage = 'API anahtarı bulunamadı veya geçersiz. Lütfen ayarlarınızı kontrol edin.';
-        } else if (errorMessage.includes('Podcast metni oluşturulamadı')) {
-          errorMessage = `İçerik işlenemedi. Lütfen ${selectedModel === 'openai' ? 'farklı bir model veya' : ''} daha kısa bir metin deneyin.`;
-        }
-      }
-      
-      alert(`İçerik işlenirken bir hata oluştu: ${errorMessage}`);
+    } catch (caught) {
+      console.error('İçerik işleme hatası:', caught)
+      const loginRequired = (caught as { loginRequired?: boolean } | null)?.loginRequired === true
+      setLoginNeeded(loginRequired)
+      setError(caught instanceof Error && caught.message ? caught.message : 'İçerik işlenemedi. Lütfen tekrar dene.')
     } finally {
       setProcessing(false)
       setProgress(0)
       setStatusMessage('')
     }
   }
-
-  // Metin formatla fonksiyonu
-  const formatTextToPodcast = (text: string, duration: number): string => {
-    // Metni paragraf ve cümlelere ayır
-    const paragraphs = text.split(/\n\s*\n/).filter(p => {
-      const trimmed = p.trim();
-      // İçeriksiz, çok kısa veya anlamsız karakterler içeren paragrafları filtrele
-      return trimmed.length > 5 && !/^[\d\s.,:;]+$/.test(trimmed);
-    });
-    
-    if (paragraphs.length === 0) {
-      return 'Erkek: Bu içerik işlenemedi. Lütfen farklı bir içerik veya format deneyin.';
-    }
-    
-    // Formatlanmış sonuç
-    let result = '';
-    
-    // Giriş cümleleri ekle
-    result += 'Erkek: Merhaba değerli dinleyiciler, bugün sizlerle önemli bir konuyu ele alacağız.\n\n';
-    result += 'Kadın: Evet, hemen konumuza geçelim.\n\n';
-    
-    // Dönüşüm parametreleri
-    const maxOutputLength = Math.min(paragraphs.length * 2, Math.ceil(duration / 2) * 10); // Satır sayısı sınırlaması
-    
-    // Ana içerik - dönüşümlü olarak erkek ve kadın konuşmaları
-    let isErkek = true;
-    let sentenceCount = 0;
-    
-    // Her paragrafı işle
-    for (let i = 0; i < paragraphs.length && sentenceCount < maxOutputLength; i++) {
-      const paragraph = paragraphs[i].trim();
-      if (paragraph.length === 0) continue;
-      
-      // Paragrafı cümlelere ayır (daha gelişmiş cümle ayırma mantığı)
-      const sentences = paragraph
-        .replace(/([.!?])\s+/g, '$1|') // Noktalama işaretlerinden sonra boşluk varsa ayır
-        .replace(/([.!?])([A-Z])/g, '$1|$2') // Noktalama işaretinden sonra büyük harf varsa ayır
-        .split('|')
-        .filter(s => s.trim().length > 0);
-      
-      for (let j = 0; j < sentences.length && sentenceCount < maxOutputLength; j++) {
-        const sentence = sentences[j].trim();
-        if (sentence.length === 0) continue;
-        
-        // Çok uzun cümleleri parçalara ayır
-        if (sentence.length > 150) {
-          const parts = splitLongSentence(sentence);
-          for (const part of parts) {
-            if (sentenceCount >= maxOutputLength) break;
-            
-            if (isErkek) {
-              result += `Erkek: ${part}\n\n`;
-            } else {
-              result += `Kadın: ${part}\n\n`;
-            }
-            
-            isErkek = !isErkek;
-            sentenceCount++;
-          }
-        } else {
-          if (isErkek) {
-            result += `Erkek: ${sentence}\n\n`;
-          } else {
-            result += `Kadın: ${sentence}\n\n`;
-          }
-          
-          isErkek = !isErkek;
-          sentenceCount++;
-        }
-      }
-    }
-    
-    // Kapanış cümlesi ekle
-    result += 'Erkek: Bugünkü konumuzu burada noktalıyoruz.\n\n';
-    result += 'Kadın: Bizi dinlediğiniz için teşekkür ederiz.';
-    
-    return result || 'Erkek: Bu içerik işlenemedi. Lütfen farklı bir içerik veya format deneyin.';
-  };
-  
-  /**
-   * Uzun cümleleri mantıklı parçalara ayırır
-   */
-  const splitLongSentence = (sentence: string): string[] => {
-    // Virgül, noktalı virgül veya bağlaçlardan böl
-    const result: string[] = [];
-    const parts = sentence.split(/([,;]|\sancak\s|\sfakat\s|\sile\s|\sveya\s|\sama\s|\sçünkü\s)/);
-    
-    let current = '';
-    for (let i = 0; i < parts.length; i++) {
-      current += parts[i];
-      
-      // Belirli bir uzunluğa ulaşınca veya bölünebilir bir nokta bulunca ayır
-      if (current.length > 80 && (parts[i].match(/[,;]/) || i % 2 === 1)) {
-        result.push(current.trim());
-        current = '';
-      }
-    }
-    
-    // Kalan kısmı ekle
-    if (current.trim().length > 0) {
-      result.push(current.trim());
-    }
-    
-    // Hiç bölünmediyse ve hala çok uzunsa, basitçe uzunluğa göre böl
-    if (result.length === 0 && sentence.length > 150) {
-      let s = sentence;
-      while (s.length > 80) {
-        const cutPoint = s.lastIndexOf(' ', 80);
-        if (cutPoint === -1) break;
-        
-        result.push(s.substring(0, cutPoint).trim());
-        s = s.substring(cutPoint).trim();
-      }
-      if (s.length > 0) {
-        result.push(s);
-      }
-    }
-    
-    return result.length > 0 ? result : [sentence];
-  };
 
   // İlerleme göstergesi bileşeni
   const ProgressBar = () => {
@@ -523,7 +288,7 @@ export default function ContentPage() {
             {activeTab === 'url' && (
               <div className="space-y-4">
                 <p className="text-sm text-gray-400">
-                  Bir web sayfasının adresini girin (ör. postaist.com ya da postaist.com/blog). İçerik otomatik olarak çekilecek ve podcast metnine dönüştürülecektir.
+                  Bir web sitesinin ya da sayfanın adresini girin (ör. postaist.com ya da postaist.com/blog). Sayfa ve gerekirse aynı sitedeki birkaç sayfa daha okunur, içerik podcast metnine dönüştürülür.
                 </p>
                 <div className="flex-1">
                   <input
@@ -656,6 +421,23 @@ export default function ContentPage() {
           </div>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="mb-6 rounded-lg border border-red-500 bg-red-500/15 p-4">
+          <p className="font-medium text-red-300">İçerik işlenemedi</p>
+          <p className="mt-1 text-sm text-red-200">{error}</p>
+          {scanNote && <p className="mt-1 text-sm text-gray-300">Site taraması tamamlanmıştı: {scanNote}</p>}
+          {loginNeeded ? (
+            <a href={loginHref('/create-podcast/content')} className="primary-btn mt-3 inline-flex">Giriş yap</a>
+          ) : (
+            selectedModel !== 'none' && (
+              <p className="mt-2 text-sm text-gray-300">
+                Tekrar deneyebilir ya da model olarak &quot;Direkt Formatlama&quot;yı seçip yapay zekâ olmadan devam edebilirsin.
+              </p>
+            )
+          )}
+        </div>
+      )}
 
       <div className="flex justify-between">
         <button

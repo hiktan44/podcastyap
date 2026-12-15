@@ -43,6 +43,15 @@ Gemini ile hazırlanmış podcast sonuç ekranından videoya geçildiğinde mevc
 
 Avatar kataloğu, başlangıçta HeyGen’in herkese açık avatar ve pozlarından bir seçki gösterir. Sunucudaki HeyGen anahtarı ve oturum anahtarı tanımlandığında herkese açık avatarlar ve pozları sayfalı olarak HeyGen’den alınır.
 
+## Web sitesinden podcast (site taraması)
+
+"Web Sayfası" sekmesi ve Podcastler sayfası adresi sunucuda okur (`/api/web-content`, `src/server/web-fetch.ts`):
+
+- Girilen sayfa bir sitenin ana sayfasıysa ya da metni azsa aynı sitedeki en fazla 6 içerik sayfası daha (hakkında, özellikler, fiyatlar, blog…) okunur ve metinler birleştirilir. Giriş, sepet ve yasal metin sayfaları atlanır.
+- İçeriğini JavaScript ile yükleyen (düz HTML'inde metin olmayan) sayfalarda önce meta açıklamaları kullanılır; `GEMINI_API_KEY` tanımlıysa sayfa Gemini'nin URL bağlamı aracıyla okunur.
+- Erişimi reddeden siteler (HTTP 401/403/429, bot doğrulaması) zorlanmaz; kullanıcıya metni "Metin Gir" sekmesine yapıştırması söylenir.
+- Yapay zekâ ya da seslendirme hata verirse neden sayfada gösterilir; seslendirme, geçici hatalarda ve dakikalık istek sınırında (≤30 sn bekleme) kendiliğinden yeniden dener.
+
 ## Bölümlerim ve bölüm içi anlamsal arama
 
 Sonuç ekranındaki **Bölümlerime kaydet** düğmesi bölümü (senaryo, zaman damgalı konuşmalar ve ses kaydı) kullanıcının hesabına kaydeder. `/bolumlerim` sayfasında “Hangi bölümde ne konuşuldu?” araması yapılır; sonuçlar bölüm adı, zaman damgası ve oynatıcıyı o saniyeden açan bağlantıyla (`/bolumlerim/<id>?t=45.3`) gelir. Bölüm sayfasında metin zaman damgalarıyla listelenir ve **Benzer bölümler** gösterilir.

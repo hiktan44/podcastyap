@@ -77,7 +77,9 @@ async function synthesizeSingleSpeaker(texts: string[], voice: string): Promise<
       response_format: { type: 'audio' },
       generation_config: { speech_config: [{ voice }] },
     },
-    { timeoutMs: REQUEST_TIMEOUT_MS, budgetMs: TOTAL_BUDGET_MS, label: 'gemini-tts' },
+    // Bir podcast onlarca kısa istekle seslendirilir; dakikalık istek sınırına takılınca Gemini "şu kadar
+    // saniye sonra dene" der. Bu bekleme kısa ise (≤30 sn) podcast'i yarıda kesmek yerine beklenir.
+    { timeoutMs: REQUEST_TIMEOUT_MS, budgetMs: TOTAL_BUDGET_MS, label: 'gemini-tts', maxRetryDelayMs: 30_000 },
   );
 
   const audio = findAudio(data);

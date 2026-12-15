@@ -6,20 +6,10 @@ import * as geminiTts from './gemini-tts';
 import * as deepseekService from './deepseek';
 import * as grokService from './grok';
 import { DocumentReadError, extractDocumentText } from './document-text';
+import { requestPodcastDialog, type DialogProvider } from './dialog-client';
 
 // Bu dosyada hiçbir sağlayıcı API anahtarı YOK. Model çağrıları servis dosyaları üzerinden
 // kendi sunucu uçlarımıza gider; burada yalnız gizli olmayan açık/kapalı bayrakları okunur.
-
-// Mock podcast script
-const getMockPodcastScript = () => {
-  return `Erkek: Merhaba sevgili dinleyiciler, ben Murat. Bugün size tecrübeli bir podcast sunucusu olarak derinlemesine bir konuyu ele alacağız.
-
-Kadın: Ve ben de Elif. Bugünkü bölümümüzde, biraz daha basit ve anlaşılır bir şekilde ilerleyeceğiz. Murat, bugünkü konumuz nedir?
-
-Erkek: Elif, bugünkü konumuz yapay zekanın metin işleme kapasitesi üzerine. Özellikle, metinlerin nasıl işlendiğini ve podcast diyaloğuna nasıl dönüştürüldüğünü ele alacağız.
-
-Kadın: Çok ilginç bir konu seçmişsin, Murat. Yapay zeka ve metin işleme, teknolojinin hızla geliştiği alanlardan biri. Peki, bu süreç tam olarak nasıl işliyor?`;
-};
 
 export interface RequestResult {
   success: boolean;
@@ -31,6 +21,44 @@ export interface RequestResult {
   [key: string]: unknown;
 }
 
+/** Seçilen model açıksa onu, değilse açık olan ilk modeli döner; hiçbiri açık değilse null. */
+function pickDialogProvider(aiModel?: string): DialogProvider | null {
+  const enabled: Record<DialogProvider, boolean> = {
+    gemini: geminiService.isGeminiEnabled(),
+    openai: openaiService.isOpenAIEnabled(),
+    grok: grokService.isGrokEnabled(),
+    deepseek: deepseekService.isDeepSeekEnabled(),
+  };
+  if (aiModel && aiModel in enabled && enabled[aiModel as DialogProvider]) return aiModel as DialogProvider;
+  return (Object.keys(enabled) as DialogProvider[]).find((provider) => enabled[provider]) ?? null;
+}
+
+/**
+ * Kaynak metni podcast diyaloğuna çevirir. Yapay zekâ hata verirse hata olduğu gibi fırlatılır:
+ * önceden sessizce "doğrudan biçimlendirme"ye düşülüyor, kullanıcı ham metni okuyan bozuk bir
+ * senaryo görüyor ve asıl nedeni (kota, oturum, bağlantı) öğrenemiyordu.
+ */
+export async function generatePodcastFromText(
+  text: string,
+  targetDuration: number,
+  outputLanguage?: string,
+  aiModel?: string
+): Promise<string> {
+  if (!text || text.trim().length < 50) {
+    throw new Error('İçerik çok kısa. En az birkaç cümlelik bir metin gerekli.');
+  }
+  const provider = aiModel === 'none' ? null : pickDialogProvider(aiModel);
+  if (!provider) {
+    // "Direkt Formatlama" ya da açık model yok: yapay zekâ kullanmadan metni diyaloğa böl.
+    return formatRawTextToPodcast(text, targetDuration);
+  }
+  const script = await requestPodcastDialog(provider, text, { targetDuration, outputLanguage });
+  if (!script || script.trim().length < 50) {
+    throw new Error('Yapay zekâ boş yanıt döndü. Lütfen tekrar dene.');
+  }
+  return script;
+}
+
 /**
  * Dosyalardan podcast script'i oluşturur
  */
@@ -40,198 +68,34 @@ export async function generatePodcastFromFiles(
   outputLanguage?: string,
   aiModel?: string
 ): Promise<string> {
-  try {
-    // Dosya içeriği bulunamadıysa
-    if (!files || files.length === 0) {
-      throw new Error('Hiç dosya yüklenmedi');
-    }
-    
-    console.log(`Dosyalardan podcast oluşturuluyor. Hedef süre: ${targetDuration} dakika, Model: ${aiModel || 'default'}`);
-    
-    // Dosyaları işle ve içeriklerini oku
-    const fileContents: string[] = [];
-    const readErrors: string[] = [];
-    
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      console.log(`İşleniyor: ${file.name} (${file.type}, ${file.size} byte)`);
-      
-      try {
-        // PDF ve Word (.docx) ikili biçimlerdir: metin, biçime göre ayrıştırılarak çıkarılır.
-        const text = await extractDocumentText(file);
-        fileContents.push(text);
-        console.log(`Dosya okundu: ${file.name} (${text.length} karakter)`);
-      } catch (fileError) {
-        console.error(`Dosya okuma hatası (${file.name}):`, fileError);
-        readErrors.push(fileError instanceof DocumentReadError ? fileError.message : `${file.name} dosyası okunamadı.`);
-        // Diğer dosyalarla devam et
-      }
-    }
-    
-    // Hiçbir dosya okunamadıysa nedenini kullanıcıya göster
-    if (fileContents.length === 0) {
-      throw new DocumentReadError(readErrors.join(' ') || 'Okunabilen dosya bulunamadı veya dosyalar boş.');
-    }
-    
-    // Tüm içerikleri birleştir
-    const combinedText = fileContents.join('\n\n');
-    console.log(`Toplam ${combinedText.length} karakter okundu`);
-    
-    // İçerik çok kısaysa
-    if (combinedText.length < 50) {
-      throw new Error('Dosya içeriği çok kısa veya boş');
-    }
-
-    // API olmadan direkt formatlı içeriği döndür
-    if (aiModel === 'none') {
-      console.log('AI modeli kullanılmadan direkt içerik formatlanıyor');
-      return formatRawTextToPodcast(combinedText, targetDuration);
-    }
-    
-    // Yüklenen içeriği doğrudan seçilen AI'ye gönder
-    // Seçilen modele göre AI servisini kullan
-    if (aiModel === 'openai' && openaiService.isOpenAIEnabled()) {
-      try {
-        // Host bilgisini al - varsayılan değerler kullan
-        const hostProperties = {
-          male: "Deneyimli ve bilgili erkek podcast sunucusu. Konulara analitik yaklaşır.",
-          female: "Enerjik ve samimi kadın podcast sunucusu. Konuları basit ve anlaşılır hale getirir."
-        };
-        
-        // OpenAI servisine doğrudan içeriği ve sunucu özelliklerini gönder
-        const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr', hostProperties);
-        return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-      } catch (error: any) {
-        console.error('OpenAI API hatası:', error);
-        if (error.message && error.message.includes('maximum context length')) {
-          console.warn('İçerik çok büyük! OpenAI API işleyemedi.');
-          // İçerik çok büyükse sadece bir kısmını gönder
-          const truncatedText = combinedText.substring(0, 12000); // İlk 12000 karakteri al
-          const podcastPrompt = createAIPrompt(truncatedText, targetDuration, outputLanguage || 'tr');
-          return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-        }
-        
-        // Hata durumunda formatlanmış içeriği döndür
-        return formatRawTextToPodcast(combinedText, targetDuration);
-      }
-    } 
-    else if (aiModel === 'gemini' && geminiService.isGeminiEnabled()) {
-      try {
-        // Host bilgisini al - varsayılan değerler kullan
-        const hostProperties = {
-          male: "Deneyimli ve bilgili erkek podcast sunucusu. Konulara analitik yaklaşır.",
-          female: "Enerjik ve samimi kadın podcast sunucusu. Konuları basit ve anlaşılır hale getirir."
-        };
-        
-        // Gemini API'ye doğrudan içeriği ve sunucu özelliklerini gönder
-        const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr', hostProperties);
-        const result = await geminiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-        
-        // Sonuç kontrolü
-        if (!result || result.length < 100) {
-          console.warn('Gemini API boş veya çok kısa yanıt döndü, formatlanmış metni kullanıyoruz');
-          return formatRawTextToPodcast(combinedText, targetDuration);
-        }
-        
-        console.log('Gemini API yanıtı:', result.substring(0, 100) + '...');
-        return result;
-      } catch (error: any) {
-        console.error('Gemini API hatası:', error);
-        console.warn('API hatası nedeniyle direkt formatlanmış içerik döndürülüyor');
-        
-        try {
-          // Gemini başarısız olursa OpenAI'yı deneme
-          if (openaiService.isOpenAIEnabled()) {
-            console.log('Gemini başarısız, OpenAI deneniyor...');
-            const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
-            return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-          }
-        } catch (openaiError) {
-          console.error('OpenAI yedek deneme başarısız:', openaiError);
-        }
-        
-        return formatRawTextToPodcast(combinedText, targetDuration);
-      }
-    }
-    
-    // Varsayılan olarak açık olan modellere göre seç
-    if (openaiService.isOpenAIEnabled()) {
-      try {
-        const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
-        return await openaiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-      } catch (error) {
-        console.error('Varsayılan OpenAI API hatası:', error);
-      }
-    }
-    else if (geminiService.isGeminiEnabled()) {
-      try {
-        const podcastPrompt = createAIPrompt(combinedText, targetDuration, outputLanguage || 'tr');
-        return await geminiService.generatePodcastDialog(podcastPrompt, { targetDuration, outputLanguage });
-      } catch (error) {
-        console.error('Varsayılan Gemini API hatası:', error);
-      }
-    }
-    
-    // Hiçbir API çalışmazsa, formatlanmış içeriği döndür
-    console.log('Hiçbir API çalışmadı, formatlanmış metin döndürülüyor');
-    return formatRawTextToPodcast(combinedText, targetDuration);
-  } catch (error) {
-    console.error('Podcast oluşturma hatası:', error);
-    // Dosya okunamadıysa kullanıcı nedenini görmeli (ör. taranmış PDF); varsayılan metinle örtme.
-    if (error instanceof DocumentReadError) {
-      throw error;
-    }
-    // Diğer hatalarda varsayılan bir podcast metni döndür
-    return getDefaultPodcastScript(targetDuration);
+  if (!files || files.length === 0) {
+    throw new Error('Hiç dosya yüklenmedi');
   }
-}
 
-/**
- * Yapay zeka için podcast oluşturma promptu oluşturur
- */
-function createAIPrompt(
-  content: string, 
-  targetDuration: number,
-  language: string = 'tr',
-  hostProperties: {male: string, female: string} = {
-    male: "Deneyimli ve bilgili erkek podcast sunucusu",
-    female: "Enerjik ve samimi kadın podcast sunucusu"
+  // Dosyaları işle ve içeriklerini oku
+  const fileContents: string[] = [];
+  const readErrors: string[] = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    try {
+      // PDF ve Word (.docx) ikili biçimlerdir: metin, biçime göre ayrıştırılarak çıkarılır.
+      fileContents.push(await extractDocumentText(file));
+    } catch (fileError) {
+      console.error(`Dosya okuma hatası (${file.name}):`, fileError);
+      readErrors.push(fileError instanceof DocumentReadError ? fileError.message : `${file.name} dosyası okunamadı.`);
+    }
   }
-): string {
-  const wordCount = Math.round(targetDuration * 150); // Dakika başına yaklaşık 150 kelime
-  const languageText = language === 'tr' ? 'Türkçe' : language === 'en' ? 'İngilizce' : language;
-  
-  return `
-# Podcast Oluşturma Görevi
 
-## İçerik
-Aşağıdaki içeriği kullanarak bir podcast senaryosu oluştur:
+  // Hiçbir dosya okunamadıysa nedenini kullanıcıya göster
+  if (fileContents.length === 0) {
+    throw new DocumentReadError(readErrors.join(' ') || 'Okunabilen dosya bulunamadı veya dosyalar boş.');
+  }
 
-${content}
-
-## Süre ve Format
-- Podcast Süresi: ${targetDuration} dakika (yaklaşık ${wordCount} kelime)
-- Dil: ${languageText}
-
-## Sunucu Bilgileri
-- Erkek Sunucu: ${hostProperties.male}
-- Kadın Sunucu: ${hostProperties.female}
-
-## Format Kuralları
-1. Her konuşmacının cümlesi yeni bir satırda başlamalı
-2. Erkek sunucu için "Erkek:", kadın sunucu için "Kadın:" öneki kullan
-3. Konuşma TAMAMEN ${targetDuration} dakikalık olacak şekilde hazırla
-4. Diyalog doğal ve akıcı olmalı
-5. Teknik terimleri gerektiğinde açıkla
-6. Konuyu derinlemesine ele al ama anlaşılır kal
-7. Sunucular arasında dengeli bir diyalog olsun
-8. Podcast şöyle başlamalı:
-
-Erkek: Merhaba değerli dinleyiciler, podcast yayınımıza hoş geldiniz...
-Kadın: Bugün sizlerle çok önemli bir konuyu ele alacağız...
-
-9. İçeriği tamamen kullanarak, özet geçmeden, sunucuların kişiliklerine uygun bir podcast diyaloğu oluştur.
-`;
+  const combinedText = fileContents.join('\n\n');
+  if (combinedText.trim().length < 50) {
+    throw new DocumentReadError('Dosya içeriği çok kısa veya boş.');
+  }
+  return generatePodcastFromText(combinedText, targetDuration, outputLanguage, aiModel);
 }
 
 /**
@@ -241,13 +105,19 @@ function formatRawTextToPodcast(text: string, targetDuration: number): string {
   // PDF içeriği filtrelemesini kaldırdık
   // Artık tüm içerikler, PDF dahil, doğrudan işlenecek
 
-  // Metni paragraf ve cümlelere ayır
-  const paragraphs = text.split(/\n\s*\n/).filter(p => {
+  // Metni paragraf ve cümlelere ayır. Web sayfası metninde paragraflar tek satır sonuyla ayrılır;
+  // boş satırla bölünce yalnız birkaç paragraf çıkıyorsa satır satır bölünür.
+  const isContent = (p: string) => {
     const trimmed = p.trim();
     // İçeriksiz, çok kısa veya anlamsız karakterler içeren paragrafları filtrele
     return trimmed.length > 5 && !/^[\d\s.,:;]+$/.test(trimmed);
-  });
-  
+  };
+  let paragraphs = text.split(/\n\s*\n/).filter(isContent);
+  if (paragraphs.length < 4) {
+    const byLine = text.split(/\n+/).filter(isContent);
+    if (byLine.length > paragraphs.length) paragraphs = byLine;
+  }
+
   if (paragraphs.length === 0) {
     return getDefaultPodcastScript(targetDuration);
   }
@@ -369,7 +239,42 @@ function getDefaultPodcastScript(duration: number): string {
 }
 
 /** Web sayfası alınamadığında kullanıcıya gösterilecek hata. */
-export class WebContentError extends Error {}
+export class WebContentError extends Error {
+  constructor(message: string, readonly loginRequired = false) {
+    super(message);
+  }
+}
+
+/** Sunucunun okuduğu web sayfası (bkz. /api/web-content). */
+export interface WebContent {
+  url: string;
+  title: string;
+  text: string;
+  /** Okunan sayfa sayısı (ana sayfa + aynı siteden ek sayfalar). */
+  pages: number;
+}
+
+/**
+ * Web sayfasının (gerekirse aynı siteden birkaç sayfanın) okunabilir metnini sunucudan alır.
+ * Çekilemezse hata fırlatılır: uydurma bir metin podcast'e dönüşmesin.
+ */
+export async function fetchWebContent(url: string): Promise<WebContent> {
+  const response = await fetch('/api/web-content', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  const page = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new WebContentError(page?.error || `Web sayfası alınamadı (${response.status}).`, Boolean(page?.loginRequired));
+  }
+  return {
+    url: typeof page.url === 'string' ? page.url : url,
+    title: typeof page.title === 'string' ? page.title : '',
+    text: typeof page.text === 'string' ? page.text : '',
+    pages: Number(page.pages) > 0 ? Number(page.pages) : 1,
+  };
+}
 
 /**
  * URL içeriğinden podcast script'i oluşturur
@@ -378,102 +283,13 @@ export async function generatePodcastFromUrl(
   url: string,
   targetDuration: number = 10,
   outputLanguage?: string,
-  aiModel?: string
+  aiModel?: string,
+  onPage?: (page: WebContent) => void
 ): Promise<string> {
-  try {
-    console.log(`URL'den podcast oluşturuluyor. Hedef süre: ${targetDuration} dakika, Model: ${aiModel || 'default'}`);
-    
-    // Sayfayı kendi sunucumuz çeker ve okunabilir metne çevirir (dış CORS vekili yok).
-    // Çekilemezse hata fırlatılır: uydurma bir metin podcast'e dönüşmesin.
-    console.log('Web içeriği çekiliyor:', url);
-    const response = await fetch('/api/web-content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-    const page = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new WebContentError(page?.error || `Web sayfası alınamadı (${response.status}).`);
-    }
-    const webContent = [page.title, page.text].filter(Boolean).join('\n\n');
-    console.log(`${webContent.length} karakter web içeriği alındı`);
-
-    // "Direkt Formatlama": yapay zekâ kullanmadan metni diyaloğa çevir (dosya akışıyla aynı).
-    if (aiModel === 'none') {
-      return formatRawTextToPodcast(webContent, targetDuration);
-    }
-    
-    // Seçilen modele göre AI servisini kullan
-    if (aiModel === 'openai' && openaiService.isOpenAIEnabled()) {
-      try {
-        return await openaiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-      } catch (error: any) {
-        // OpenAI API hatası - kullanıcıya gösterilmek üzere
-        console.error('OpenAI API hatası:', error);
-        if (error.message && error.message.includes('maximum context length')) {
-          throw new Error('Web sayfası çok büyük! OpenAI API işleyemedi. Başka bir sayfa URL\'si deneyin veya başka bir AI modeli seçin.');
-        }
-        throw error;
-      }
-    } 
-    else if (aiModel === 'gemini' && geminiService.isGeminiEnabled()) {
-      try {
-        return await geminiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-      } catch (error: any) {
-        // Gemini API hatası - kullanıcıya gösterilmek üzere
-        console.error('Gemini API hatası:', error);
-        if (error.message && error.message.includes('maximum input size')) {
-          throw new Error('Web sayfası çok büyük! Gemini API işleyemedi. Başka bir sayfa URL\'si deneyin veya başka bir AI modeli seçin.');
-        }
-        throw error;
-      }
-    }
-    // Diğer potansiyel modeller için
-    else if (aiModel === 'grok' && grokService.isGrokEnabled()) {
-      try {
-        return await grokService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-      } catch (error: any) {
-        console.error('Grok API hatası:', error);
-        if (error.message && (error.message.includes('maximum') || error.message.includes('too large'))) {
-          throw new Error('Web sayfası çok büyük! Grok API işleyemedi. Başka bir sayfa URL\'si deneyin veya başka bir AI modeli seçin.');
-        }
-        throw error;
-      }
-    }
-    else if (aiModel === 'deepseek' && deepseekService.isDeepSeekEnabled()) {
-      try {
-        return await deepseekService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-      } catch (error: any) {
-        console.error('DeepSeek API hatası:', error);
-        if (error.message && (error.message.includes('maximum') || error.message.includes('too large'))) {
-          throw new Error('Web sayfası çok büyük! DeepSeek API işleyemedi. Başka bir sayfa URL\'si deneyin veya başka bir AI modeli seçin.');
-        }
-        throw error;
-      }
-    }
-    
-    // Model belirtilmemişse veya belirtilen model kapalıysa
-    // Açık modellere göre varsayılan bir model seç
-    if (openaiService.isOpenAIEnabled()) {
-      return await openaiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-    }
-    else if (geminiService.isGeminiEnabled()) {
-      return await geminiService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-    }
-    else if (grokService.isGrokEnabled()) {
-      return await grokService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-    }
-    else if (deepseekService.isDeepSeekEnabled()) {
-      return await deepseekService.generatePodcastDialog(webContent, { targetDuration, outputLanguage });
-    }
-    
-    // Hiçbir model açık değilse mock veri
-    console.log('Açık model bulunamadı, mock script döndürülüyor');
-    return getMockPodcastScript();
-  } catch (error) {
-    console.error('URL işlenirken hata oluştu:', error);
-    throw error; // Hatayı yukarı ilet, kullanıcıya gösterilmesi için
-  }
+  const page = await fetchWebContent(url);
+  onPage?.(page);
+  const webContent = [page.title, page.text].filter(Boolean).join('\n\n');
+  return generatePodcastFromText(webContent, targetDuration, outputLanguage, aiModel);
 }
 
 export interface Voice {

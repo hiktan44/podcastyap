@@ -19,12 +19,30 @@ if (typeof window !== 'undefined') {
 }
 
 const MAX_BYTES = 3 * 1024 * 1024;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 12_000;
 const MAX_REDIRECTS = 5;
 const MAX_TEXT_CHARS = 60_000;
 const MIN_TEXT_CHARS = 200;
 
-export class WebFetchError extends Error {}
+// Site taraması: girilen sayfa bir sitenin ana sayfasıysa ya da metni azsa aynı sitedeki birkaç
+// sayfa daha (hakkında, özellikler, fiyatlar, blog…) okunur ve metinler birleştirilir.
+const THIN_TEXT_CHARS = 3_000;
+const MAX_EXTRA_PAGES = 6;
+const EXTRA_PAGES_BUDGET_MS = 15_000;
+const EXTRA_PAGE_MAX_CHARS = 12_000;
+
+export type WebFetchErrorCode = 'no_text' | 'blocked' | 'not_found' | 'other';
+
+export class WebFetchError extends Error {
+  readonly code: WebFetchErrorCode;
+  constructor(message: string, code: WebFetchErrorCode = 'other') {
+    super(message);
+    this.name = 'WebFetchError';
+    this.code = code;
+  }
+}
+
+export const NO_TEXT_ERROR = 'Sayfada okunabilir metin bulunamadı. İçeriği sonradan yükleyen bir site olabilir; metni kopyalayıp "Metin Gir" sekmesine yapıştır.';
 
 const blocked = new BlockList();
 for (const [net, prefix] of [
@@ -59,8 +77,10 @@ function safeLookup(hostname: string, options: { all?: boolean }, callback: Look
       err.code = 'EBLOCKED';
       return callback(err, []);
     }
-    if (options.all) callback(null, addresses);
-    else callback(null, addresses[0].address, addresses[0].family);
+    // IPv6 çıkışı olmayan sunucularda (çoğu kapsayıcı) ilk adres IPv6 ise bağlantı kurulamaz: IPv4 öne alınır.
+    const ordered = [...addresses].sort((a, b) => a.family - b.family);
+    if (options.all) callback(null, ordered);
+    else callback(null, ordered[0].address, ordered[0].family);
   });
 }
 
@@ -100,7 +120,13 @@ function requestOnce(target: URL, deadline: number): Promise<{ status: number; l
       }
       if (status < 200 || status >= 300) {
         res.resume();
-        return reject(new WebFetchError(`Sayfa açılamadı (HTTP ${status}).`));
+        if (status === 401 || status === 403 || status === 429 || status === 451) {
+          return reject(new WebFetchError(`Bu site otomatik okumaya izin vermiyor (HTTP ${status}). Sayfadaki metni kopyalayıp "Metin Gir" sekmesine yapıştır.`, 'blocked'));
+        }
+        if (status === 404 || status === 410) {
+          return reject(new WebFetchError('Bu adreste bir sayfa bulunamadı (HTTP 404). Adresi kontrol et.', 'not_found'));
+        }
+        return reject(new WebFetchError(`Sayfa açılamadı (HTTP ${status}). Biraz sonra tekrar dene.`));
       }
       if (contentType && !/text\/html|application\/xhtml\+xml|text\/plain/i.test(contentType)) {
         res.resume();
@@ -129,8 +155,8 @@ function requestOnce(target: URL, deadline: number): Promise<{ status: number; l
   });
 }
 
-async function fetchRaw(input: string): Promise<RawPage> {
-  const deadline = Date.now() + TIMEOUT_MS;
+async function fetchRaw(input: string, timeoutMs = TIMEOUT_MS): Promise<RawPage> {
+  const deadline = Date.now() + timeoutMs;
   let current = normalizeWebUrl(input);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!current) throw new WebFetchError('Geçerli bir web adresi gir.');
@@ -209,18 +235,174 @@ export function htmlToText(html: string): { title: string; text: string } {
   return { title, text };
 }
 
+/** Gövdede metin yoksa kullanılacak yedek: meta açıklamaları, JSON-LD ve <noscript> içeriği. */
+export function extractMetaText(html: string): string {
+  const parts: string[] = [];
+  const add = (value: string | undefined) => {
+    const clean = decodeEntities(value ?? '').replace(/\s+/g, ' ').trim();
+    if (clean.length > 20 && !parts.includes(clean)) parts.push(clean);
+  };
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    const name = /(?:name|property)=["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase();
+    if (name === 'description' || name === 'og:description' || name === 'twitter:description') {
+      add(/content=["']([^"']*)["']/i.exec(tag)?.[1]);
+    }
+  }
+  for (const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const walk = (node: unknown, depth: number) => {
+        if (!node || typeof node !== 'object' || depth > 6) return;
+        if (Array.isArray(node)) return node.forEach((item) => walk(item, depth + 1));
+        for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+          if (typeof value === 'string') {
+            if (['description', 'articleBody', 'headline', 'text', 'abstract', 'slogan'].includes(key)) add(value);
+          } else walk(value, depth + 1);
+        }
+      };
+      walk(JSON.parse(m[1]), 0);
+    } catch {
+      // Bozuk JSON-LD: atla.
+    }
+  }
+  for (const m of html.matchAll(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi)) {
+    add(m[1].replace(/<[^>]+>/g, ' '));
+  }
+  return parts.join('\n');
+}
+
+const JS_SHELL_RE = /javascript (is|is not|isn't) (available|enabled|supported|required)|enable javascript|javascript'?i etkinleştir|javascript(’|')?i açın|you need to enable javascript|requires javascript|please turn on javascript/i;
+const CHALLENGE_RE = /attention required|just a moment\.\.\.|checking your browser|verify(ing)? (that )?you are (a )?human|are you a robot|unusual traffic|captcha|access denied|erişim engellendi/i;
+
+/** Metin, gerçek içerik yerine "JavaScript'i aç" ya da bot doğrulama sayfası mı. */
+export function classifyPlaceholder(title: string, text: string): 'js' | 'challenge' | null {
+  if (text.length > 2_500) return null;
+  const sample = `${title}\n${text}`;
+  if (CHALLENGE_RE.test(sample)) return 'challenge';
+  if (JS_SHELL_RE.test(sample)) return 'js';
+  return null;
+}
+
+const SKIP_PATH_RE = /(^|\/)(login|giris|giriş|kayit|kayıt|signup|sign-up|signin|register|uye|uyelik|sepet|cart|checkout|odeme|account|hesap|hesabim|admin|panel|dashboard|wp-admin|wp-json|feed|rss|cdn-cgi|api|tos)(\/|$)|gizlilik|privacy|kvkk|cerez|cookie|kosul|terms|sozlesme|politika|policy|legal|veri-isleme|aydinlatma|bildirim-tercih|kunye|reklam|\.(pdf|jpe?g|png|gif|webp|svg|zip|xml|json|css|js|mp3|mp4|ico)$/i;
+const PATH_SCORES: Array<[RegExp, number]> = [
+  [/hakkimizda|hakkinda|about|kurumsal|biz-kimiz|who-we-are/i, 10],
+  [/ozellik|features|urun|product|hizmet|service|cozum|solution|nasil-calisir|how-it-works/i, 9],
+  [/fiyat|pricing|paket|plan|ucret/i, 8],
+  [/sss|faq|yardim|help|destek/i, 7],
+  [/blog|haber|news|makale|article|rehber|guide/i, 5],
+  [/iletisim|contact/i, 3],
+];
+
+const sameSite = (a: string, b: string) => a.replace(/^www\./i, '') === b.replace(/^www\./i, '');
+
+/** Sayfadaki aynı siteye ait bağlantılardan içerik açısından en değerli olanları seçer. */
+export function pickSiteLinks(html: string, pageUrl: string, limit = MAX_EXTRA_PAGES): string[] {
+  const base = new URL(pageUrl);
+  const scored = new Map<string, number>();
+  for (const m of html.matchAll(/<a\b[^>]*\bhref=["']([^"'#]+)["']/gi)) {
+    let target: URL;
+    try {
+      target = new URL(decodeEntities(m[1].trim()), base);
+    } catch {
+      continue;
+    }
+    if (target.protocol !== 'https:' && target.protocol !== 'http:') continue;
+    if (!sameSite(target.hostname, base.hostname) || target.search) continue;
+    const path = target.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/' || path === (base.pathname.replace(/\/+$/, '') || '/')) continue;
+    const depth = path.split('/').length - 1;
+    if (depth > 3 || SKIP_PATH_RE.test(path)) continue;
+    target.hash = '';
+    const key = `${target.protocol}//${target.host}${path}`;
+    const score = (PATH_SCORES.find(([re]) => re.test(path))?.[1] ?? 1) - depth * 0.5;
+    if (score > (scored.get(key) ?? -Infinity)) scored.set(key, score);
+  }
+  return [...scored.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([url]) => url);
+}
+
 export interface WebPage {
   url: string;
   title: string;
   text: string;
+  /** Okunan sayfa sayısı (ana sayfa + aynı siteden ek sayfalar). */
+  pages: number;
+  /** Sayfa gövdesinde metin yok; yalnız kısa meta açıklaması bulundu (içeriği JavaScript ile yükleyen site). */
+  thin?: boolean;
+}
+
+interface ParsedPage {
+  url: string;
+  title: string;
+  text: string;
+  html: string;
+}
+
+async function fetchParsed(input: string, timeoutMs?: number): Promise<ParsedPage> {
+  const raw = await fetchRaw(input, timeoutMs);
+  const decoded = decodeBody(raw.body, raw.contentType);
+  if (/text\/plain/i.test(raw.contentType)) {
+    return { url: raw.url, title: '', text: decoded.trim(), html: '' };
+  }
+  const { title, text } = htmlToText(decoded);
+  return { url: raw.url, title, text, html: decoded };
+}
+
+/** Aynı siteden ek sayfaları okur; ana sayfada geçen (menü, alt bilgi gibi) satırları tekrar etmez. */
+async function readExtraPages(main: ParsedPage, budgetMs: number): Promise<Array<{ title: string; text: string }>> {
+  const links = pickSiteLinks(main.html, main.url);
+  if (links.length === 0) return [];
+  const seen = new Set(main.text.split('\n'));
+  const settled = await Promise.allSettled(links.map((link) => fetchParsed(link, budgetMs)));
+  const extras: Array<{ title: string; text: string }> = [];
+  for (const result of settled) {
+    if (result.status !== 'fulfilled') continue;
+    const page = result.value;
+    if (classifyPlaceholder(page.title, page.text)) continue;
+    const fresh = page.text.split('\n').filter((line) => {
+      if (seen.has(line)) return false;
+      seen.add(line);
+      return true;
+    });
+    const text = fresh.join('\n').slice(0, EXTRA_PAGE_MAX_CHARS);
+    if (text.length >= MIN_TEXT_CHARS) extras.push({ title: page.title, text });
+  }
+  return extras;
 }
 
 export async function fetchWebPage(input: string): Promise<WebPage> {
-  const raw = await fetchRaw(input);
-  const decoded = decodeBody(raw.body, raw.contentType);
-  const { title, text } = /text\/plain/i.test(raw.contentType) ? { title: '', text: decoded.trim() } : htmlToText(decoded);
-  if (text.length < MIN_TEXT_CHARS) {
-    throw new WebFetchError('Sayfada okunabilir metin bulunamadı. İçeriği sonradan yükleyen bir site olabilir; metni kopyalayıp "Metin Gir" sekmesine yapıştır.');
+  const main = await fetchParsed(input);
+
+  const placeholder = classifyPlaceholder(main.title, main.text);
+  if (placeholder === 'challenge') {
+    throw new WebFetchError('Bu site otomatik okumaya izin vermiyor (bot doğrulaması istiyor). Sayfadaki metni kopyalayıp "Metin Gir" sekmesine yapıştır.', 'blocked');
   }
-  return { url: raw.url, title, text: text.slice(0, MAX_TEXT_CHARS) };
+
+  let text = placeholder === 'js' ? '' : main.text;
+  if (text.length < THIN_TEXT_CHARS && main.html) {
+    // Gövdesi boş/az olan sayfalarda (ör. tek sayfalık uygulamalar) meta açıklamaları da ekle.
+    const meta = extractMetaText(main.html);
+    if (meta && !text.includes(meta.slice(0, 80))) text = [text, meta].filter(Boolean).join('\n');
+  }
+
+  let pages = 1;
+  const isRoot = new URL(main.url).pathname.replace(/\/+$/, '') === '';
+  if (main.html && (text.length < THIN_TEXT_CHARS || (isRoot && text.length < 8_000))) {
+    const extras = await readExtraPages(main, EXTRA_PAGES_BUDGET_MS).catch(() => []);
+    for (const extra of extras) {
+      text += `\n\n## ${extra.title || 'Ek sayfa'}\n${extra.text}`;
+      pages++;
+    }
+  }
+
+  if (text.length < MIN_TEXT_CHARS) {
+    throw new WebFetchError(NO_TEXT_ERROR, 'no_text');
+  }
+  const bodyChars = placeholder === 'js' ? 0 : main.text.length;
+  return {
+    url: main.url,
+    title: main.title,
+    text: text.slice(0, MAX_TEXT_CHARS),
+    pages,
+    ...(pages === 1 && bodyChars < MIN_TEXT_CHARS && { thin: true }),
+  };
 }

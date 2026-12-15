@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Volume2, ArrowRight, ArrowLeft, Pause, Play, Search } from 'lucide-react'
 import { usePodcastContext } from '@/context/PodcastContext'
 import { getVoices, getVoicePreview } from '@/services/api'
+import { isGeminiTtsEnabled } from '@/services/gemini-tts'
+import { DEFAULT_GEMINI_FEMALE_VOICE, DEFAULT_GEMINI_MALE_VOICE } from '@/lib/gemini-voices'
 
 interface Voice {
   id: string;
@@ -44,10 +46,12 @@ export default function PodcastVoicesPage() {
     loadVoices()
   }, [])
 
-  // Context'teki değerleri lokal state'e yükle
+  // Context'teki değerleri lokal state'e yükle. Seçim yoksa önerilen sesler seçili gelir; böylece
+  // "İleri" düğmesi kilitli kalmaz (önceden 30 sesin altındaki düğme açıklamasız pasif duruyordu).
   useEffect(() => {
-    setSelectedMaleVoice(state.voices.maleVoiceId)
-    setSelectedFemaleVoice(state.voices.femaleVoiceId)
+    const gemini = isGeminiTtsEnabled()
+    setSelectedMaleVoice(state.voices.maleVoiceId || (gemini ? DEFAULT_GEMINI_MALE_VOICE : ''))
+    setSelectedFemaleVoice(state.voices.femaleVoiceId || (gemini ? DEFAULT_GEMINI_FEMALE_VOICE : ''))
   }, [state.voices])
 
   const maleVoices = allVoices.filter(voice => voice.gender === 'Erkek')
@@ -203,6 +207,10 @@ export default function PodcastVoicesPage() {
         </div>
       </div>
 
+      <p className="mb-4 text-sm text-gray-300">
+        Önerilen sesler seçili geldi. İstersen karta tıklayarak değiştir, ▶ ile örneğini dinle; sesleri senaryo adımında da değiştirebilirsin.
+      </p>
+
       <div className="mb-6">
         <div className="relative">
           <input
@@ -247,6 +255,12 @@ export default function PodcastVoicesPage() {
           </div>
         </div>
       </div>
+
+      {!canProceed && (
+        <p className="mt-6 text-sm text-amber-300" role="status">
+          Devam etmek için bir erkek ve bir kadın sunucu sesi seç.
+        </p>
+      )}
 
       <div className="flex justify-between mt-8">
         <button

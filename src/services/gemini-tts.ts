@@ -100,7 +100,19 @@ export function chunkTurns(turns: DialogTurn[], maxChars = CHUNK_CHARS, maxTurns
   return chunks;
 }
 
-async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femaleVoice: string): Promise<{ wav: Uint8Array; runs: PodcastAudioRun[] }> {
+/** Kullanıcıya gösterilecek seslendirme hatası; `loginRequired` oturumun bittiğini belirtir. */
+export class SpeechRequestError extends Error {
+  constructor(message: string, readonly status: number, readonly loginRequired = false) {
+    super(message);
+  }
+}
+
+const RETRYABLE_SPEECH_STATUSES = new Set([429, 502, 503, 504]);
+const MAX_SPEECH_ATTEMPTS = 3;
+/** Sunucu bundan uzun beklemeyi isterse (ör. günlük kota doldu) tekrar denenmez. */
+const MAX_SPEECH_WAIT_SECONDS = 45;
+
+async function requestGeminiSpeechOnce(turns: DialogTurn[], maleVoice: string, femaleVoice: string): Promise<{ wav: Uint8Array; runs: PodcastAudioRun[] }> {
   const response = await fetch('/api/tts/speech', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -108,12 +120,34 @@ async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femal
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error(data?.error || `Seslendirme hatası: ${response.status}`);
+    const error = new SpeechRequestError(data?.error || `Seslendirme hatası: ${response.status}`, response.status, Boolean(data?.loginRequired));
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    (error as SpeechRequestError & { retryAfter?: number }).retryAfter = Number.isFinite(retryAfter) ? retryAfter : undefined;
+    throw error;
   }
   const wav = new Uint8Array(await response.arrayBuffer());
   const header = response.headers.get('X-Podcast-Audio-Runs');
   const runs: PodcastAudioRun[] = header ? JSON.parse(header) : [];
   return { wav, runs };
+}
+
+/** Geçici hatalarda (yoğunluk, dakikalık sınır) parçayı birkaç kez yeniden dener; böylece uzun podcast yarıda kalmaz. */
+async function requestGeminiSpeech(turns: DialogTurn[], maleVoice: string, femaleVoice: string): Promise<{ wav: Uint8Array; runs: PodcastAudioRun[] }> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await requestGeminiSpeechOnce(turns, maleVoice, femaleVoice);
+    } catch (error) {
+      const status = error instanceof SpeechRequestError ? error.status : 0;
+      const retryAfter = (error as { retryAfter?: number }).retryAfter;
+      // Bağlantı kopması (status 0) da geçici sayılır.
+      const retryable = status === 0 ? !(error instanceof SpeechRequestError) : RETRYABLE_SPEECH_STATUSES.has(status);
+      if (!retryable || attempt >= MAX_SPEECH_ATTEMPTS || (retryAfter !== undefined && retryAfter > MAX_SPEECH_WAIT_SECONDS)) {
+        throw error;
+      }
+      const waitSeconds = retryAfter !== undefined && retryAfter > 0 ? retryAfter : 3 * attempt;
+      await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+    }
+  }
 }
 
 /** Seçili ses Gemini sesi değilse (ör. eski seçim) varsayılan sese düşer. */

@@ -56,6 +56,8 @@ export interface GeminiPostOptions {
   budgetMs: number;
   /** Kayıtlardaki etiket. */
   label: string;
+  /** Sağlayıcının istediği bekleme bundan uzunsa tekrar denenmez (varsayılan 8 sn). */
+  maxRetryDelayMs?: number;
 }
 
 /**
@@ -81,7 +83,7 @@ export async function postGemini(path: string, payload: unknown, options: Gemini
         throw error;
       }
       const delay = error.retryAfterMs ?? backoffDelay(attempt);
-      if (delay > MAX_RETRY_DELAY_MS || deadline - Date.now() - delay < MIN_ATTEMPT_BUDGET_MS) {
+      if (delay > (options.maxRetryDelayMs ?? MAX_RETRY_DELAY_MS) || deadline - Date.now() - delay < MIN_ATTEMPT_BUDGET_MS) {
         throw error;
       }
       console.warn(
