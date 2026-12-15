@@ -7,6 +7,7 @@ import { usePodcastContext } from '@/context/PodcastContext'
 import { generatePodcastAudio } from '@/services/elevenlabs'
 import { generateGeminiPodcastRecording, isGeminiTtsEnabled } from '@/services/gemini-tts'
 import GeminiVoicePicker from '@/components/features/GeminiVoicePicker'
+import { loginHref } from '@/services/auth-client'
 
 export default function ScriptPage() {
   const router = useRouter()
@@ -16,6 +17,7 @@ export default function ScriptPage() {
   const [progress, setProgress] = useState(0)
   const [statusMessage, setStatusMessage] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const [loginNeeded, setLoginNeeded] = useState(false)
 
   useEffect(() => {
     if (!state.podcastText) {
@@ -84,7 +86,8 @@ export default function ScriptPage() {
       router.push('/create-podcast/result')
     } catch (error) {
       console.error('Podcast oluşturma hatası:', error)
-      setError(`Podcast oluşturulurken bir hata oluştu: ${error instanceof Error ? error.message : 'Bilinmeyen hata'}`)
+      setLoginNeeded((error as { loginRequired?: boolean } | null)?.loginRequired === true)
+      setError(`Podcast seslendirilemedi: ${error instanceof Error && error.message ? error.message : 'Bilinmeyen hata'} Senaryon duruyor; tekrar deneyebilirsin.`)
     } finally {
       setProcessing(false)
       setProgress(0)
@@ -140,6 +143,12 @@ export default function ScriptPage() {
       {error && (
         <div className="mb-6 p-4 bg-red-500/20 border border-red-500 rounded-lg">
           <p className="text-red-400">{error}</p>
+          {loginNeeded && (
+            <p className="mt-2 text-sm text-gray-300">
+              Oturumun sona ermiş. Senaryonu kaybetmemek için kopyala, sonra{' '}
+              <a href={loginHref('/create-podcast')} className="text-primary underline">yeniden giriş yap</a>.
+            </p>
+          )}
         </div>
       )}
 

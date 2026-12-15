@@ -9,6 +9,13 @@ export interface DialogOptions {
   outputLanguage?: string;
 }
 
+/** Diyalog ucunun hatası; `loginRequired` oturumun bittiğini belirtir. */
+export class DialogRequestError extends Error {
+  constructor(message: string, readonly status: number, readonly loginRequired = false) {
+    super(message);
+  }
+}
+
 // Sunucudaki PODCAST_MAX_TEXT_CHARS varsayılanıyla aynı tutulmalı.
 const MAX_TEXT_CHARS = 60_000;
 
@@ -40,7 +47,7 @@ export async function requestPodcastDialog(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.error || `Podcast diyaloğu oluşturulamadı (${response.status})`);
+    throw new DialogRequestError(data?.error || `Podcast diyaloğu oluşturulamadı (${response.status})`, response.status, Boolean(data?.loginRequired));
   }
   return typeof data?.script === 'string' ? data.script : '';
 }

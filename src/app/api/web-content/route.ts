@@ -3,7 +3,8 @@ import { normalizeWebUrl, WEB_URL_ERROR } from '@/lib/web-url';
 import { clientIp, isSameOrigin, json, rateLimitedResponse, readJsonBody, takeAll } from '@/server/guard';
 import { webFetchLimiter } from '@/server/rate-limits';
 import { getSessionUser, isAuthConfigured } from '@/server/session';
-import { fetchWebPage, WebFetchError } from '@/server/web-fetch';
+import { isGeminiConfigured, readWebPageWithGemini } from '@/server/gemini';
+import { fetchWebPage, WebFetchError, type WebPage } from '@/server/web-fetch';
 
 // Kullanıcının verdiği web sayfasının okunabilir metnini döner (podcast diyaloğuna dönüştürülmek üzere).
 // Sayfayı sunucu çeker; iç ağ adresleri engellenir (bkz. src/server/web-fetch.ts).
@@ -31,14 +32,30 @@ export async function POST(req: NextRequest) {
     return json({ error: WEB_URL_ERROR }, 400);
   }
 
+  let page: WebPage | null = null;
+  let failure: WebFetchError | null = null;
   try {
-    const page = await fetchWebPage(url);
-    return json(page);
+    page = await fetchWebPage(url);
   } catch (error) {
-    if (error instanceof WebFetchError) {
-      return json({ error: error.message }, 422);
+    if (!(error instanceof WebFetchError)) {
+      console.error('[api/web-content] hata:', error);
+      return json({ error: 'Sayfa şu an alınamadı.' }, 502);
     }
-    console.error('[api/web-content] hata:', error);
-    return json({ error: 'Sayfa şu an alınamadı.' }, 502);
+    failure = error;
   }
+
+  // Düz HTML'inde metin olmayan (içeriğini JavaScript ile yükleyen) sayfalar: Gemini'nin URL okuma aracı denenir.
+  // Erişimi reddeden (401/403, bot doğrulaması) sitelerde denenmez; sitenin kararına uyulur.
+  if ((page?.thin || failure?.code === 'no_text') && isGeminiConfigured()) {
+    const text = await readWebPageWithGemini(url);
+    // Yalnız elimizdekinden daha fazla içerik getirdiyse kullanılır.
+    if (text && text.length > (page?.text.length ?? 0)) {
+      return json({ url, title: page?.title ?? '', text: text.slice(0, 60_000), pages: 1, source: 'gemini' });
+    }
+  }
+
+  if (page) {
+    return json(page);
+  }
+  return json({ error: failure?.message ?? 'Sayfa şu an alınamadı.', code: failure?.code }, 422);
 }
