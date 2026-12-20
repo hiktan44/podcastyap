@@ -8,6 +8,7 @@ import { Faq } from '@/components/landing/Faq'
 import { VIDEO_PODCAST_EXAMPLE_ID } from '@/components/landing/VideoPodcastDemo'
 import { VideoPodcastPlayer } from '@/components/landing/VideoPodcastPlayer'
 import { OzellikTuru } from '@/components/landing/OzellikTuru'
+import { SesyazLandingEmbed } from '@/components/landing/SesyazLandingEmbed'
 
 export const metadata: Metadata = {
   title: 'Podcastyap | Türkçe Sesli ve Video Podcast Oluştur',
@@ -29,6 +30,7 @@ function SectionHead({ eyebrow, title, id }: { eyebrow: string; title: string; i
 export default function Home() {
   return (
     <div className="space-y-20 pb-16 pt-4">
+      <SesyazLandingEmbed />
       <section aria-labelledby="hero-baslik" className="grid items-center gap-8 min-[1120px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-5">
           <h1 id="hero-baslik" className="max-w-[17ch] text-4xl font-bold leading-[1.08] text-foreground md:text-5xl">
